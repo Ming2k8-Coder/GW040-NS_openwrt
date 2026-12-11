@@ -41,3 +41,28 @@ Extracted automatically from Ghidra decompiled C pseudocode (`extracted/decompil
 - **ECNT Hooks (`__ECNT_HOOK(group, id)`):** `(0x11, 0)`, `(0x12, 0)`, `(0x14, 0)`, `(0x17, 0)`, `(0x19, 0)`, `(0x34, 0)`
 - **Proc/Debug Entries:** `echo aging [0~3] > /proc/tc3162/mbi_unlock\n`, `echo retire [0~32] > /proc/tc3162/mbi_unlock\n`, `echo set sptagtpid [tpid(hex)]  >/proc/tc3162/gdm3_sptag \n`, `echo terminate > /proc/tc3162/mbi_unlock\n`, `tc3162/channel_retire`, `tc3162/cwmp_port_config`, `tc3162/down_stream_traffic_ratelimit`, `tc3162/dyn_qdma_txq_cngst_threshold`, `tc3162/fe_acnt0_mapping`, `tc3162/fe_acnt1_mapping`, `tc3162/fe_acnt2_mapping`, `tc3162/fe_debug_reg`, `tc3162/fe_default_wan_itf`, `tc3162/fe_dyn_qdma_wan_txq_cngst`, `tc3162/fe_oq_cnt`
 
+## `eth_ko.c` (582 named functions)
+
+- **MMIO Registers (96 unique):**
+  `0xbfa2015c`, `0xbfb00064`, `0xbfb000f8`, `0xbfb00834`, `0xbfb50400`, `0xbfb50500`, `0xbfb50510`, `0xbfb50540`, `0xbfb505a4`, `0xbfb51500`, `0xbfb58000`, `0xbfb5800c`, `0xbfb58010`, `0xbfb5801c`, `0xbfb58020`, `0xbfb58024`, `0xbfb58044`, `0xbfb58048`, `0xbfb5804c`, `0xbfb58050`, `0xbfb58054`, `0xbfb58074`, `0xbfb58078`, `0xbfb5807c`, `0xbfb58080`, `0xbfb58084`, `0xbfb58088`, `0xbfb5808c`, `0xbfb58090`, `0xbfb58094`, `0xbfb58098`, `0xbfb580a0`, `0xbfb580a4`, `0xbfb590e0`, `0xbfb59f60`, `0xbfb59f68`, `0xbfb59f70`, `0xbfb59f78`, `0xbfb59f90`, `0xbfb59f98`, ... (+56 more)
+- **ECNT Hooks (`__ECNT_HOOK(group, id)`):** `(0x11, 0)`, `(0x12, 0)`, `(0x13, 0)`, `(0x14, 0)`, `(0x18, 0)`, `(0x1d, 0)`, `(0x1d, 1)`, `(0x1d, 2)`, `(0x1d, 3)`, `(0x1d, 4)`, `(0x1d, 5)`, `(0x1d, 6)`, `(0x1e, 0)`, `(0x24, 0)`, `(0x3c, 0)`, `(0x42, 1)`
+- **Proc/Debug Entries:** `/proc/tcconsole.tmp`, `tc3162/7516bt_init`, `tc3162/acl_rule`, `tc3162/dyn_qdma1_txq_cngst_threshold`, `tc3162/eth1_qoswrr`, `tc3162/eth1_tcqos_disc`, `tc3162/eth_force_destq`, `tc3162/eth_link_st`, `tc3162/eth_mac_default_queuemask`, `tc3162/eth_pausetime_for_test`, `tc3162/eth_port_status`, `tc3162/eth_portmap`, `tc3162/eth_rx_packet_number`, `tc3162/eth_stats`, `tc3162/eth_sync_mactable`
+
+## `eth_ephy_ko.c` (137 named functions)
+
+- **ECNT Hooks (`__ECNT_HOOK(group, id)`):** `(0x17, 0)`
+
+## `qdma_lan_ko.c` (463 named functions)
+
+- **MMIO Registers (5 unique):**
+  `0x1fb54000`, `0xbfb00070`, `0xbfb50e00`, `0xbfb50f18`, `0xbfb5a610`
+- **ECNT Hooks (`__ECNT_HOOK(group, id)`):** `(0x13, 0)`, `(0x17, 0)`, `(0x34, 0)`
+- **Proc/Debug Entries:** ` > /proc/%s\n`, `echo [1~5] > /proc/%s\n`, `echo [chnlId:0~31] sp > /proc/%s\n`, `echo [chnlId:0~31] wrr w0 w1 w2 w3 w4 w5 w6 w7 > /proc/%s\n`, `echo [chnlId:0~31] wrr2 w0 w1 > /proc/%s\n`, `echo [chnlId:0~31] wrr3 w0 w1 w2 > /proc/%s\n`, `echo [chnlId:0~31] wrr4 w0 w1 w2 w3 > /proc/%s\n`, `echo [chnlId:0~31] wrr5 w0 w1 w2 w3 w4 > /proc/%s\n`, `echo [chnlId:0~31] wrr6 w0 w1 w2 w3 w4 w5 > /proc/%s\n`, `echo [chnlId:0~31] wrr7 w0 w1 w2 w3 w4 w5 w6 > /proc/%s\n`, `echo mode [tx_mode] [fport] [wifi_bit] > /proc/%s\n`, `tc3162/lan_tx`
+
+## `qdma_wan_ko.c` (438 named functions)
+
+- **MMIO Registers (3 unique):**
+  `0x1fb56000`, `0xbfb00070`, `0xbfb50e00`
+- **ECNT Hooks (`__ECNT_HOOK(group, id)`):** `(0x13, 0)`, `(0x17, 0)`
+- **Proc/Debug Entries:** ` > /proc/%s\n`, `echo [chnlId:0~31] sp > /proc/%s\n`, `echo [chnlId:0~31] wrr w0 w1 w2 w3 w4 w5 w6 w7 > /proc/%s\n`, `echo [chnlId:0~31] wrr2 w0 w1 > /proc/%s\n`, `echo [chnlId:0~31] wrr3 w0 w1 w2 > /proc/%s\n`, `echo [chnlId:0~31] wrr4 w0 w1 w2 w3 > /proc/%s\n`, `echo [chnlId:0~31] wrr5 w0 w1 w2 w3 w4 > /proc/%s\n`, `echo [chnlId:0~31] wrr6 w0 w1 w2 w3 w4 w5 > /proc/%s\n`, `echo [chnlId:0~31] wrr7 w0 w1 w2 w3 w4 w5 w6 > /proc/%s\n`
+

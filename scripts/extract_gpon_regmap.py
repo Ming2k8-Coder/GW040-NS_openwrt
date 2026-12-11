@@ -3,7 +3,7 @@ import os, re, collections
 dec_dir = r'D:\Projects\GW040-NS_openwrt\extracted\decompiled'
 out_md = r'D:\Projects\GW040-NS_openwrt\docs\gpon-register-and-ioctl-map.md'
 
-files = ['phy_ko.c', 'xpon_ko.c', 'xpon_int_ko.c', 'gpon_flow_ko.c', 'xponmap_ko.c', 'ponvlan_ko.c', 'fe_core_ko.c']
+files = ['phy_ko.c', 'xpon_ko.c', 'xpon_int_ko.c', 'gpon_flow_ko.c', 'xponmap_ko.c', 'ponvlan_ko.c', 'fe_core_ko.c', 'eth_ko.c', 'eth_ephy_ko.c', 'qdma_lan_ko.c', 'qdma_wan_ko.c']
 
 lines = [
     '# GW040-NS GPON/XPON Hardware Register & Hook Map',
