@@ -111,6 +111,13 @@
 		reg = <0x1fbf0200 0x80>;
 		gpio-controller;
 		#gpio-cells = <2>;
+
+		gpon-tx-disable {
+			gpio-hog;
+			gpios = <38 GPIO_ACTIVE_HIGH>; /* led.conf #42: LED_PHY_TX_POWER_DISABLE */
+			output-high; /* Keep optical laser TX disabled until GPON stack enables it */
+			line-name = "gpon-tx-disable";
+		};
 	};
 
 	nand@1fa10000 {

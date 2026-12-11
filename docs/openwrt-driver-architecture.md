@@ -29,3 +29,9 @@ Dựa trên mã giả C dịch ngược từ `eth_ko.c`, `eth_ephy_ko.c`, `xpon_
 4. `ifconfig pon up` & `ifconfig omci up`
 5. `insmod xponmap.ko` & `insmod gpon_flow.ko`
 6. Khởi chạy `/userfs/bin/omci` (`dlopen libapi_omci_adpt.so` -> `libxpon.so.1` -> `/dev/pon`, `/dev/gpon_flow`, `/dev/xponmap`, `/dev/ponvlan`).
+
+## 4. Các cờ phần cứng cốt lõi từ `/userfs/profile.cfg` (`248` cờ `=y`)
+
+- **SoC & Flash:** `TCSUPPORT_CPU_EN7523=y`, `TCSUPPORT_NAND_FLASH=y`, `TCSUPPORT_NAND_BMT=y`, `TCSUPPORT_GPON_DUAL_IMAGE=y`, `TCSUPPORT_CT_UPG_PINGPONG=y`.
+- **Wi-Fi & Offload:** `TCSUPPORT_FIRST_IF_MT7916D=y`, `TCSUPPORT_WLAN_MT7916D=y`, `TCSUPPORT_NPU=y`, `TCSUPPORT_NPU_WIFI_OFFLOAD=y`, `TCSUPPORT_WLAN_MT7916_TXOFFLOAD=y`.
+- **GPON & OMCI:** `TCSUPPORT_WAN_GPON=y`, `TCSUPPORT_OMCI=y`, `TCSUPPORT_OMCI_EXTENDED_MSG=y`, `TCSUPPORT_OMCI_CTC=y`, `TCSUPPORT_OMCI_DOT1AG=y`, `TCSUPPORT_HGU_OMCI_MIB_UPLOAD_PPTP_ETH_UNI=y`, `TCSUPPORT_GPON_MAPPING=y`, `TCSUPPORT_GPON_DOWNSTREAM_MAPPING=y`.
