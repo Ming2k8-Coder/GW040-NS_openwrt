@@ -49,7 +49,11 @@ jobs:
                    "$TARGET_DIR/base-files/etc/hotplug.d/firmware"
           cp gw040ns/openwrt-target/dts/en7523-vnpt-gw040ns.dts "$TARGET_DIR/dts/"
           cp gw040ns/openwrt-target/image/gw040ns.mk "$TARGET_DIR/image/"
-          grep -q "gw040ns.mk" "$TARGET_DIR/image/Makefile" || echo "include gw040ns.mk" >> "$TARGET_DIR/image/Makefile"
+          if [ -f "$TARGET_DIR/image/en7523.mk" ]; then
+            grep -q "gw040ns.mk" "$TARGET_DIR/image/en7523.mk" || echo "include gw040ns.mk" >> "$TARGET_DIR/image/en7523.mk"
+          else
+            grep -q "gw040ns.mk" "$TARGET_DIR/image/Makefile" || echo "include gw040ns.mk" >> "$TARGET_DIR/image/Makefile"
+          fi
           cp gw040ns/openwrt-target/base-files/etc/board.d/02_network "$TARGET_DIR/base-files/etc/board.d/"
           cp gw040ns/openwrt-target/base-files/etc/hotplug.d/firmware/11-mt76-caldata "$TARGET_DIR/base-files/etc/hotplug.d/firmware/"
           cp gw040ns/seed/gw040ns.config openwrt/.config
