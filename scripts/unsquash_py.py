@@ -7,11 +7,9 @@ os.makedirs(out_dir, exist_ok=True)
 with open(sq_path, 'rb') as f:
     data = f.read()
 
-# SquashFS 4.0 superblock (96 bytes)
 magic, inodes, mkfs_time, block_size, fragments, comp, block_log, flags, no_ids, s_major, s_minor, root_inode, bytes_used, id_table_start, xattr_id_table_start, inode_table_start, dir_table_start, frag_table_start, export_table_start = struct.unpack('<IIIIIHHHHHHQqqqqqqq', data[:96])
 
-print(f'SquashFS v{s_major}.{s_minor}: inodes={inodes}, block_size={block_size}, comp={comp}, bytes_used={bytes_used}')
-print(f'  inode_table=0x{inode_table_start:x}, dir_table=0x{dir_table_start:x}, frag_table=0x{frag_table_start:x}')
+print(f'SquashFS v{s_major}.{s_minor}: inodes={inodes}, block_size={block_size}, fragments={fragments}, comp={comp}')
 
 def read_metablock(offset):
     hdr = struct.unpack('<H', data[offset:offset+2])[0]
@@ -35,12 +33,33 @@ def load_table(start, end):
 inode_blocks = load_table(inode_table_start, dir_table_start)
 dir_blocks = load_table(dir_table_start, frag_table_start)
 
+# Load fragment table
+frag_entries = []
+if fragments > 0 and frag_table_start != -1:
+    num_frag_ptrs = (fragments + 511) // 512
+    ptrs = struct.unpack(f'<{num_frag_ptrs}Q', data[frag_table_start:frag_table_start + num_frag_ptrs*8])
+    for ptr in ptrs:
+        blk, _ = read_metablock(ptr)
+        for off in range(0, len(blk), 16):
+            if len(frag_entries) < fragments:
+                f_start, f_size, _ = struct.unpack('<QII', blk[off:off+16])
+                frag_entries.append((f_start, f_size))
+
+frag_cache = {}
+def get_fragment(idx):
+    if idx not in frag_cache:
+        f_start, f_size = frag_entries[idx]
+        uncomp = (f_size & (1 << 24)) != 0
+        sz = f_size & ((1 << 24) - 1)
+        raw = data[f_start:f_start+sz]
+        frag_cache[idx] = raw if uncomp else lzma.decompress(raw)
+    return frag_cache[idx]
+
 def read_meta(blocks, block_off, byte_off, length):
     buf = b''
-    cur_blk = block_off
     cur_off = byte_off
     sorted_keys = sorted(blocks.keys())
-    idx = sorted_keys.index(cur_blk)
+    idx = sorted_keys.index(block_off)
     while len(buf) < length:
         b = blocks[sorted_keys[idx]]
         take = min(length - len(buf), len(b) - cur_off)
@@ -49,20 +68,72 @@ def read_meta(blocks, block_off, byte_off, length):
         cur_off = 0
     return buf
 
-# Parse root inode
-root_blk = (root_inode >> 16) & 0xffffffff
-root_off = root_inode & 0xffff
-print(f'Root inode: block=0x{root_blk:x}, off=0x{root_off:x}')
-
-def parse_dir(inode_ref, prefix=''):
+def extract_file(inode_ref, rel_path):
     blk_off = (inode_ref >> 16) & 0xffffffff
     byte_off = inode_ref & 0xffff
     hdr = read_meta(inode_blocks, blk_off, byte_off, 16)
     itype = struct.unpack('<H', hdr[:2])[0]
-    if itype == 1: # basic dir
+    if itype == 2: # basic file
+        meta = read_meta(inode_blocks, blk_off, byte_off, 32)
+        blocks_start, frag_idx, frag_off, file_size = struct.unpack('<IIII', meta[16:32])
+        hdr_len = 32
+    elif itype == 9: # extended file
+        meta = read_meta(inode_blocks, blk_off, byte_off, 56)
+        blocks_start, file_size, sparse, nlink, frag_idx, frag_off, xattr = struct.unpack('<QQQIIII', meta[16:56])
+        hdr_len = 56
+    else:
+        return None
+
+    has_frag = (frag_idx != 0xffffffff)
+    n_blocks = (file_size // block_size) if has_frag else ((file_size + block_size - 1) // block_size)
+    full_meta = read_meta(inode_blocks, blk_off, byte_off, hdr_len + n_blocks * 4)
+    blk_sizes = struct.unpack(f'<{n_blocks}I', full_meta[hdr_len:]) if n_blocks > 0 else ()
+
+    out_bytes = bytearray()
+    pos = blocks_start
+    for bs in blk_sizes:
+        uncomp = (bs & (1 << 24)) != 0
+        sz = bs & ((1 << 24) - 1)
+        if sz == 0:
+            out_bytes.extend(b'\x00' * block_size)
+        else:
+            raw = data[pos:pos+sz]
+            out_bytes.extend(raw if uncomp else lzma.decompress(raw))
+            pos += sz
+
+    if has_frag:
+        frag_data = get_fragment(frag_idx)
+        rem = file_size - len(out_bytes)
+        out_bytes.extend(frag_data[frag_off:frag_off+rem])
+
+    dest = os.path.join(out_dir, rel_path.lstrip('/').replace('/', os.sep))
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with open(dest, 'wb') as out:
+        out.write(out_bytes[:file_size])
+    return len(out_bytes[:file_size])
+
+WANT_PREFIXES = (
+    '/lib/modules/',
+    '/userfs/bin/',
+    '/usr/script/',
+    '/usr/etc/Wireless/',
+    '/lib/libapi_omci',
+    '/lib/libpon_',
+    '/lib/libxpon',
+    '/lib/firmware/mt7916',
+)
+
+extracted_count = 0
+def parse_dir(inode_ref, prefix=''):
+    global extracted_count
+    blk_off = (inode_ref >> 16) & 0xffffffff
+    byte_off = inode_ref & 0xffff
+    hdr = read_meta(inode_blocks, blk_off, byte_off, 16)
+    itype = struct.unpack('<H', hdr[:2])[0]
+    if itype == 1:
         d = read_meta(inode_blocks, blk_off, byte_off, 32)
         start_blk, nlink, file_size, d_off, parent = struct.unpack('<IIHHI', d[16:32])
-    elif itype == 8: # extended dir
+    elif itype == 8:
         d = read_meta(inode_blocks, blk_off, byte_off, 40)
         nlink, file_size, start_blk, parent, i_count, d_off, xattr = struct.unpack('<IIIIHHI', d[16:40])
     else:
@@ -80,9 +151,13 @@ def parse_dir(inode_ref, prefix=''):
             name = raw_dir[p:p+nsize+1].decode('latin1', errors='replace')
             p += nsize + 1
             full = f'{prefix}/{name}'
-            if any(k in full for k in ['omci', 'pon', 'xpon', '.ko', 'Wireless', 'mt79']):
-                print(f'  [{etype}] {full}')
-            if etype == 1: # dir
-                parse_dir((start_b << 16) | offset, full)
+            ref = (start_b << 16) | offset
+            if etype == 1:
+                parse_dir(ref, full)
+            elif etype == 2 and any(full.startswith(pfx) for pfx in WANT_PREFIXES):
+                sz = extract_file(ref, full)
+                if sz is not None:
+                    extracted_count += 1
 
 parse_dir(root_inode)
+print(f'Extracted {extracted_count} files to {out_dir}')
