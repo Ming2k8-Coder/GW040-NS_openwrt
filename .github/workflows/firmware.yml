@@ -36,7 +36,9 @@ jobs:
 
       - name: Clone OpenWrt source
         run: |
-          git clone --depth 1 -b "${{ github.event.inputs.openwrt_branch }}" "${{ github.event.inputs.openwrt_repo }}" openwrt
+          REPO="${{ github.event.inputs.openwrt_repo || 'https://github.com/openwrt/openwrt.git' }}"
+          BRANCH="${{ github.event.inputs.openwrt_branch || 'main' }}"
+          git clone --depth 1 -b "$BRANCH" "$REPO" openwrt
 
       - name: Update feeds
         working-directory: openwrt
