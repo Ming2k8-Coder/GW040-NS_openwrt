@@ -40,15 +40,16 @@ jobs:
 
       - name: Apply GW040-NS board overlay & seed config
         run: |
-          TARGET_DIR="openwrt/target/linux/econet"
-          if [ ! -d "$TARGET_DIR" ]; then
-            TARGET_DIR="openwrt/target/linux/airoha"
+          TARGET_DIR="openwrt/target/linux/airoha"
+          if [ ! -d "$TARGET_DIR/en7523" ]; then
+            TARGET_DIR="openwrt/target/linux/econet"
           fi
           mkdir -p "$TARGET_DIR/dts" "$TARGET_DIR/image" \
                    "$TARGET_DIR/base-files/etc/board.d" \
                    "$TARGET_DIR/base-files/etc/hotplug.d/firmware"
           cp gw040ns/openwrt-target/dts/en7523-vnpt-gw040ns.dts "$TARGET_DIR/dts/"
           cp gw040ns/openwrt-target/image/gw040ns.mk "$TARGET_DIR/image/"
+          grep -q "gw040ns.mk" "$TARGET_DIR/image/Makefile" || echo "include gw040ns.mk" >> "$TARGET_DIR/image/Makefile"
           cp gw040ns/openwrt-target/base-files/etc/board.d/02_network "$TARGET_DIR/base-files/etc/board.d/"
           cp gw040ns/openwrt-target/base-files/etc/hotplug.d/firmware/11-mt76-caldata "$TARGET_DIR/base-files/etc/hotplug.d/firmware/"
           cp gw040ns/seed/gw040ns.config openwrt/.config
