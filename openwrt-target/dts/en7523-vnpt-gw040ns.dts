@@ -67,12 +67,33 @@
 
 		led_pon: pon {
 			label = "green:pon";
-			gpios = <&gpio 10 GPIO_ACTIVE_LOW>; /* cmdline: dsl_gpio=0a (10) */
+			gpios = <&gpio 10 GPIO_ACTIVE_LOW>; /* led.conf #64, cmdline: dsl_gpio=0a */
+		};
+
+		led_los: los {
+			label = "red:los";
+			gpios = <&gpio 3 GPIO_ACTIVE_LOW>;  /* led.conf #66 */
 		};
 
 		led_lan: lan {
 			label = "green:lan";
 			gpios = <&gpio 12 GPIO_ACTIVE_LOW>; /* cmdline: ether_gpio=0c (12) */
+		};
+	};
+
+	keys {
+		compatible = "gpio-keys";
+
+		reset {
+			label = "reset";
+			gpios = <&gpio 0 GPIO_ACTIVE_LOW>; /* led.conf #56 (mode=5 input) */
+			linux,code = <KEY_RESTART>;
+		};
+
+		wps {
+			label = "wps";
+			gpios = <&gpio 9 GPIO_ACTIVE_LOW>; /* led.conf #58 (mode=5 input) */
+			linux,code = <KEY_WPS_BUTTON>;
 		};
 	};
 

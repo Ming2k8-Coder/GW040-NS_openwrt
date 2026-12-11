@@ -115,6 +115,9 @@ def extract_file(inode_ref, rel_path):
 WANT_PREFIXES = (
     '/lib/modules/',
     '/userfs/bin/',
+    '/userfs/profile.cfg',
+    '/userfs/led.conf',
+    '/etc/led.conf',
     '/usr/script/',
     '/usr/etc/Wireless/',
     '/lib/libapi_omci',
