@@ -1,0 +1,12 @@
+3a78af07663d999a8e77d7a04016a4e4  mtd0_bootloader.bin
+1dbe24065b01ceb0488e22c7d9be1370  mtd1_romfile.bin
+c078aca1bba45f3e78ba0b14b4ee5740  mtd2_kernel.bin
+5264021e87c42613f83e9442ac2a3945  mtd3_rootfs.bin
+0a8a9bea4a735702ab1aca251edae77f  mtd4_tclinux.bin
+7c7337fdfb3290975291fa2e43196691  mtd5_kernel_slave.bin
+8ecccdc13d302a0453170b54aaacf905  mtd6_rootfs_slave.bin
+0692066c25d83bf342ee1bbacc9c2a4d  mtd7_tclinux_slave.bin
+3e7b44db767b022f308c7997cde1301f  mtd8_config.bin
+ed553e2758858432261df37b5a7cddad  mtd9_userdata.bin
+0cab0ff1163e94295553f8f6313b038e  mtd10_safedata.bin
+1da0c3435a8ca5999cadae39b62ff055  mtd11_reservearea.bin

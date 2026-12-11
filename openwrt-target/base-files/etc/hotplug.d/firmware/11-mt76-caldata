@@ -1,0 +1,22 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+[ -e /lib/firmware/$FIRMWARE ] && exit 0
+
+. /lib/functions/caldata.sh
+
+board=$(board_name)
+
+case "$FIRMWARE" in
+"mediatek/mt7916_eeprom.bin")
+	case "$board" in
+	vnpt,gw040-ns)
+		# MT7916 DBDC EEPROM verified at offset 0x4c000 (311296) in mtd11 (reservearea)
+		caldata_extract "reservearea" 0x4c000 0x1000
+		;;
+	esac
+	;;
+*)
+	exit 1
+	;;
+esac

@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
+/dts-v1/;
+
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/gpio/gpio.h>
+
+/ {
+	model = "VNPT iGate GW040-NS";
+	compatible = "vnpt,gw040-ns", "econet,en7523";
+
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	aliases {
+		serial0 = &uart0;
+		led-boot = &led_power;
+		led-failsafe = &led_power;
+		led-running = &led_power;
+		led-upgrade = &led_power;
+	};
+
+	chosen {
+		bootargs = "console=ttyS0,115200n8 earlycon";
+		stdout-path = "serial0:115200n8";
+	};
+
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x80000000 0x20000000>; /* 512 MB DDR3 */
+	};
+
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		atf-reserved-memory@80000000 {
+			compatible = "econet,en7523-atf-reserved-memory";
+			no-map;
+			reg = <0x80000000 0x40000>;
+		};
+
+		npu_binary@84000000 {
+			no-map;
+			reg = <0x84000000 0x100000>;
+		};
+	};
+
+	psci {
+		compatible = "arm,psci-0.2";
+		method = "smc";
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led_power: power {
+			label = "green:power";
+			gpios = <&gpio 27 GPIO_ACTIVE_LOW>; /* cmdline: power_gpio=1B1B (0x1b = 27) */
+			default-state = "on";
+		};
+
+		led_internet: internet {
+			label = "green:internet";
+			gpios = <&gpio 1 GPIO_ACTIVE_LOW>;  /* cmdline: internet_gpio=01 */
+		};
+
+		led_pon: pon {
+			label = "green:pon";
+			gpios = <&gpio 10 GPIO_ACTIVE_LOW>; /* cmdline: dsl_gpio=0a (10) */
+		};
+
+		led_lan: lan {
+			label = "green:lan";
+			gpios = <&gpio 12 GPIO_ACTIVE_LOW>; /* cmdline: ether_gpio=0c (12) */
+		};
+	};
+
+	uart0: serial@1fbf0000 {
+		compatible = "econet,ecnt-uart1", "ns16550a";
+		reg = <0x1fbf0000 0x30>;
+		interrupts = <0 18 4>;
+		reg-shift = <2>;
+		reg-io-width = <4>;
+		status = "okay";
+	};
+
+	gpio: gpio@1fbf0200 {
+		compatible = "econet,ecnt-gpio";
+		reg = <0x1fbf0200 0x80>;
+		gpio-controller;
+		#gpio-cells = <2>;
+	};
+
+	nand@1fa10000 {
+		compatible = "econet,ecnt-nand";
+		status = "okay";
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "bootloader";
+				reg = <0x00000000 0x00080000>;
+				read-only;
+			};
+
+			partition@80000 {
+				label = "romfile";
+				reg = <0x00080000 0x00040000>;
+				read-only;
+			};
+
+			/*
+			 * Stock dual-bank layout (mtd4 tclinux @ 30MB, mtd7 tclinux_slave @ 30MB).
+			 * Note: Exact NAND offsets must be verified from U-Boot / kernel parser
+			 * before writing OpenWrt sysupgrade partitions.
+			 */
+			reservearea: partition@7dc0000 {
+				label = "reservearea";
+				reg = <0x07dc0000 0x00240000>;
+				read-only;
+			};
+		};
+	};
+
+	pcie@1fa91000 {
+		compatible = "ecnt,pcie-en7523";
+		device_type = "pci";
+		reg = <0x1fa91000 0x1000>,
+		      <0x1fa92000 0x1000>,
+		      <0x1fa90000 0x1000>,
+		      <0x1a100000 0x1000>,
+		      <0x1a148000 0x1000>,
+		      <0x1a14a000 0x1000>;
+		interrupts = <0 39 4>, <0 40 4>;
+		bus-range = <0x00 0xff>;
+		#address-cells = <3>;
+		#size-cells = <2>;
+		ranges = <0x82000000 0x0 0x20000000 0x20000000 0x0 0x10000000>;
+		status = "okay";
+
+		pcie0: pcie@0,0 {
+			reg = <0x0000 0 0 0 0>;
+			#address-cells = <3>;
+			#size-cells = <2>;
+			#interrupt-cells = <1>;
+			ranges;
+			interrupt-map-mask = <0 0 0 7>;
+			interrupt-map = <0 0 0 1 &pcie_intc0 1>,
+					<0 0 0 2 &pcie_intc0 2>,
+					<0 0 0 3 &pcie_intc0 3>,
+					<0 0 0 4 &pcie_intc0 4>;
+			pcie-port = <0>;
+			num-lanes = <1>;
+			status = "okay";
+
+			pcie_intc0: interrupt-controller {
+				interrupt-controller;
+				#address-cells = <0>;
+				#interrupt-cells = <1>;
+			};
+
+			mt7916@0,0 {
+				compatible = "mediatek,mt76";
+				reg = <0x0000 0 0 0 0>;
+				mediatek,mtd-eeprom = <&reservearea 0x4c000>;
+			};
+		};
+	};
+};

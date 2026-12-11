@@ -1,0 +1,7 @@
+# Exclude raw flash dumps and extracted binary artifacts from git
+dump/*.bin
+extracted/
+*.bin
+*.dtb
+__pycache__/
+askpass.bat
