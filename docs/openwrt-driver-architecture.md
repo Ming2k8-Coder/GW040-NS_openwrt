@@ -35,3 +35,10 @@ Dựa trên mã giả C dịch ngược từ `eth_ko.c`, `eth_ephy_ko.c`, `xpon_
 - **SoC & Flash:** `TCSUPPORT_CPU_EN7523=y`, `TCSUPPORT_NAND_FLASH=y`, `TCSUPPORT_NAND_BMT=y`, `TCSUPPORT_GPON_DUAL_IMAGE=y`, `TCSUPPORT_CT_UPG_PINGPONG=y`.
 - **Wi-Fi & Offload:** `TCSUPPORT_FIRST_IF_MT7916D=y`, `TCSUPPORT_WLAN_MT7916D=y`, `TCSUPPORT_NPU=y`, `TCSUPPORT_NPU_WIFI_OFFLOAD=y`, `TCSUPPORT_WLAN_MT7916_TXOFFLOAD=y`.
 - **GPON & OMCI:** `TCSUPPORT_WAN_GPON=y`, `TCSUPPORT_OMCI=y`, `TCSUPPORT_OMCI_EXTENDED_MSG=y`, `TCSUPPORT_OMCI_CTC=y`, `TCSUPPORT_OMCI_DOT1AG=y`, `TCSUPPORT_HGU_OMCI_MIB_UPLOAD_PPTP_ETH_UNI=y`, `TCSUPPORT_GPON_MAPPING=y`, `TCSUPPORT_GPON_DOWNSTREAM_MAPPING=y`.
+
+## 5. Optical BOSA / Laser Driver (`MT7570` qua I2C `SIF` trong `phy_ko.c` + `sif_ko.c`)
+
+- **Chip điều khiển quang (BOB / BOSA):** **MediaTek `MT7570`** (`mt7570_init`, `mt7570_sw_reset`, `mt7570_APD_initialization`, `mt7570_RSSI_calibration`, `mt7570_TxSD_level_calibration`).
+- **Giao tiếp I2C:** Qua `i2c@1fbf8000` (`sif.ko`: `SIF_X_Read` / `SIF_X_Write` bọc bởi `phy_I2C_read` / `phy_I2C_write`).
+- **DDMI / SFF-8472 Telemetry:** `mt7570_temperature_get_8472`, `mt7570_supply_voltage_get_8472`, `mt7570_bias_current_get_8472`, `mt7570_RSSI_current`, `mt7570_MPD_current`.
+- **Laser TX Enable/Disable:** `GPIO 38` (`&gpio1 6`, `LED_PHY_TX_POWER_DISABLE`).
