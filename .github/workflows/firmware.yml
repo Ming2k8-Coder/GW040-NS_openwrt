@@ -70,7 +70,8 @@ jobs:
         working-directory: openwrt
         run: |
           make defconfig
-          make -j$(nproc)
+          make -j$(nproc) download
+          make -j$(nproc) || make -j1 V=sc
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4

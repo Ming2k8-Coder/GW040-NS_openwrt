@@ -95,16 +95,10 @@
 &pcie0 {
 	status = "okay";
 
-	pcie@0,0 {
+	mt7916@0,0 {
+		compatible = "mediatek,mt76";
 		reg = <0x0000 0 0 0 0>;
-		#address-cells = <3>;
-		#size-cells = <2>;
-
-		mt7916@0,0 {
-			compatible = "mediatek,mt76";
-			reg = <0x0000 0 0 0 0>;
-			mediatek,mtd-eeprom = <&reservearea 0x4c000>;
-		};
+		mediatek,mtd-eeprom = <&reservearea 0x4c000>;
 	};
 };
 
