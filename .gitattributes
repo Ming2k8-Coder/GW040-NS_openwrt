@@ -1,0 +1,14 @@
+* text=auto
+*.sh text eol=lf
+*.dts text eol=lf
+*.dtsi text eol=lf
+*.mk text eol=lf
+*.config text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.yml text eol=lf
+apply.sh text eol=lf
+02_network text eol=lf
+11-mt76-caldata text eol=lf
+99_gw040ns_defaults text eol=lf
+gw040ns-wanport text eol=lf

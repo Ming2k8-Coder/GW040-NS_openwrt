@@ -1,0 +1,5 @@
+GNU GENERAL PUBLIC LICENSE
+Version 2, June 1991
+
+This project (DTS, board support scripts, UAPI headers, and tooling for VNPT iGate GW040-NS) is licensed under GPL-2.0-or-later, matching the Linux kernel and OpenWrt project.
+See https://www.gnu.org/licenses/old-licenses/gpl-2.0.html for the full license text.

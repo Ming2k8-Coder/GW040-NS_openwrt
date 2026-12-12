@@ -12,7 +12,7 @@ Tài liệu kỹ thuật toàn diện được tổng hợp trực tiếp từ q
 - **RAM:** **512 MB** DDR3 (Khả dụng: ~480 MB, trống bình thường: ~290 MB)
 - **Bộ nhớ Flash:** **128 MB** SPI NAND Flash (Kiến trúc Dual-Bank / Dual-Boot)
 - **Nhân hệ điều hành:** Linux 4.4.115 (Monolithic Kernel)
-- **Số Serial (xponSN):** `VNPT05408D20`
+- **Số Serial (xponSN):** `VNPTxxxxxxxx` (redacted)
 - **Trạm đài đối tác (OLT):** ZTE Corporation OLT (`VendorId = ZTEG`)
 
 ---
@@ -189,6 +189,6 @@ wifi reload
 ---
 
 ## 8. Kết quả Thử nghiệm Quay số Đa phiên (Multi-PPPoE)
-- **Tài khoản PPPoE:** `hnmngatt1119fttx` / `hanam1` (VNPT Hà Nam, VLAN 11).
+- **Tài khoản PPPoE:** `<REDACTED_PPPOE_USER>` / `<REDACTED_PPPOE_PASS>` (VNPT, VLAN 11).
 - **Kết quả kiểm thử thực tế:** Trạm BRAS VNPT tại khu vực đang áp dụng chính sách **"Single Session with Kick-old"**. Khi phiên thứ 2 kết nối thành công, BRAS tự động ngắt phiên thứ 1.
 - **Giải pháp tối ưu băng thông khả thi nhất:** Sử dụng giải pháp kết hợp **Multi-WAN giữa đường cáp quang VNPT và đường cáp quang ZTE** để nhân đôi tốc độ tải thực tế mà không lo bị BRAS đá phiên.

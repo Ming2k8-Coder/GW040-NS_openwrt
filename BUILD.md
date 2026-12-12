@@ -13,11 +13,10 @@
    cd openwrt
    ./scripts/feeds update -a && ./scripts/feeds install -a
    ```
-2. Copy the board files from `openwrt-target/` into the OpenWrt target directory (e.g. `target/linux/airoha/` or `target/linux/econet/`):
-   - `openwrt-target/dts/en7523-vnpt-gw040ns.dts` -> `target/linux/<target>/dts/`
-   - `openwrt-target/image/gw040ns.mk` -> include in `target/linux/<target>/image/Makefile`
-   - `openwrt-target/base-files/etc/board.d/02_network` -> `target/linux/<target>/base-files/etc/board.d/02_network`
-   - `openwrt-target/base-files/etc/hotplug.d/firmware/11-mt76-caldata` -> `target/linux/<target>/base-files/etc/hotplug.d/firmware/11-mt76-caldata`
+2. Apply the board overlay and seed config with `apply.sh`:
+   ```bash
+   ../GW040-NS_openwrt/apply.sh .
+   ```
 3. Configure and build `initramfs`:
    ```bash
    make menuconfig   # Select Target: Airoha/EcoNet EN7523 -> Profile: VNPT iGate GW040-NS
