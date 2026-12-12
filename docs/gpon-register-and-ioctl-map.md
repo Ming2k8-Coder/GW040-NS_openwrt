@@ -66,3 +66,22 @@ Extracted automatically from Ghidra decompiled C pseudocode (`extracted/decompil
 - **ECNT Hooks (`__ECNT_HOOK(group, id)`):** `(0x13, 0)`, `(0x17, 0)`
 - **Proc/Debug Entries:** ` > /proc/%s\n`, `echo [chnlId:0~31] sp > /proc/%s\n`, `echo [chnlId:0~31] wrr w0 w1 w2 w3 w4 w5 w6 w7 > /proc/%s\n`, `echo [chnlId:0~31] wrr2 w0 w1 > /proc/%s\n`, `echo [chnlId:0~31] wrr3 w0 w1 w2 > /proc/%s\n`, `echo [chnlId:0~31] wrr4 w0 w1 w2 w3 > /proc/%s\n`, `echo [chnlId:0~31] wrr5 w0 w1 w2 w3 w4 > /proc/%s\n`, `echo [chnlId:0~31] wrr6 w0 w1 w2 w3 w4 w5 > /proc/%s\n`, `echo [chnlId:0~31] wrr7 w0 w1 w2 w3 w4 w5 w6 > /proc/%s\n`
 
+## `npu_ko.c` (22 named functions)
+
+
+## `ponmacfilter_ko.c` (21 named functions)
+
+
+## `xpon_igmp_ko.c` (284 named functions)
+
+- **ECNT Hooks (`__ECNT_HOOK(group, id)`):** `(0x17, 0)`, `(0x1d, 0)`, `(0x1d, 1)`, `(0x1d, 2)`, `(0x1d, 3)`, `(0x1d, 4)`, `(0x1d, 5)`, `(0x1d, 6)`, `(0x2b, 0)`
+- **Proc/Debug Entries:** `Debug info, func: %s, line:%d\t  xpon_hwnat_learn_flow.\n`, `ERROR! xpon_init_dev,create chrdev xpon_igmp fail\n`, `\n <========xpon_ani_incoming_handle: free skb`, `\n <========xpon_uni_incoming_handle`, `\n <========xpon_uni_incoming_handle: free skb`, `\n ========>xpon_hwnat_add_drop(): tpye = %x`, `\n ========>xpon_igmp_ioctl():cmd = %d`, `\n ========>xpon_uni_incoming_handle`, `\n initilize xpon igmp module....`, `\n xpon_igmp_add_fwdentry(): %d %d %d`, `\n xpon_igmp_add_whitelist():list = %d`, `\n xpon_igmp_del_fwdentry(): %d %d %d`, `\n xpon_igmp_set_ioctl:port = %d,val = %d`, `\n xpon_pass_rate_limit(): maxrate = %d port = %d diff = %d`, `\n xpon_switch_add_vid(): port = %d, idx = %d, vid = %d`
+
+## `ecnthook_ko.c` (18 named functions)
+
+- **Proc/Debug Entries:** `ecnt_hook_register_init, create ecnt_hook proc fail\n`
+
+## `sif_ko.c` (80 named functions)
+
+- **Proc/Debug Entries:** `tc3162/sifm_log_lever`
+
