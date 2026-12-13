@@ -1,0 +1,49 @@
+====== VNPT iGate GW040-NS ======
+
+The VNPT iGate GW040-NS is an AX3000 GPON ONT / Wi-Fi 6 router distributed by VNPT (Vietnam), based on the Airoha/EcoNet EN7523 SoC.
+
+===== Hardware =====
+^ Component ^ Details ^
+| SoC | Airoha / EcoNet EN7523 (Dual-core ARM Cortex-A53, ARMv7) |
+| RAM | 512 MiB DDR3 |
+| Flash | 128 MiB SPI NAND |
+| Switch | MediaTek MT7530 (4x Gigabit LAN, no physical RJ45 WAN) |
+| Wi-Fi 2.4GHz / 5GHz | MediaTek MT7916 (AX3000 DBDC, PCIe `14c3:790a` & `14c3:7906`) |
+| GPON | MediaTek MT7570 BOSA |
+| Serial | `ttyS0`, `115200 8N1` |
+
+===== Installation =====
+Do **not** overwrite `mtd4` (`tclinux`) or `mtd7` (`tclinux_slave`) until `initramfs-kernel.bin` is tested via UART/TFTP.
+
+===== Serial =====
+UART is available at `115200 8N1` (`ttyS0`).
+
+===== Dataentry =====
+<code>
+---- dataentry techdata ----
+Device Type_devicetype              : WiFi Router
+Brand                               : VNPT
+Model                               : iGate GW040-NS
+Availability_availability           : ISP provided
+Supported Since Commit_git          :
+Supported Current Rel_release       : snapshot
+Target_target                       : airoha
+Subtarget_subtarget                 : en7523
+Package architecture_pkg-arch       : arm_cortex-a7
+Bootloader_bootloader               : U-Boot
+CPU                                 : Airoha EN7523
+CPU Cores_#                         : 2
+Flash MB_mbflash                    : 128
+RAM MB_mbram                        : 512
+Ethernet 1G ports_#                 : 4
+Modem_modem                         : GPON
+WLAN 2.4GHz                         : b/g/n/ax
+WLAN 5.0GHz                         : a/n/ac/ax
+WLAN Hardware                       : MediaTek MT7916
+Serial_serial                       : Yes
+Serial connection parameters        : 115200 / 8N1
+LED count_#                         : 5
+Button count_#                      : 2
+Power Supply                        : 12V DC
+----
+</code>
