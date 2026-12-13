@@ -55,6 +55,7 @@ jobs:
         working-directory: openwrt
         run: |
           make defconfig
+          yes "" | make kernel_oldconfig || true
           make -j$(nproc) download
           make -j$(nproc) || make -j1 V=sc
 
