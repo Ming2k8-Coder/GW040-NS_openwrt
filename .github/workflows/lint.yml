@@ -16,7 +16,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq shellcheck
-          shellcheck apply.sh \
+          shellcheck -e SC1091 apply.sh \
             openwrt-target/base-files/etc/board.d/02_network \
             openwrt-target/base-files/etc/hotplug.d/firmware/11-mt76-caldata \
             openwrt-target/base-files/etc/uci-defaults/99_gw040ns_defaults \

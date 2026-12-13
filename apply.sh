@@ -6,7 +6,7 @@
 set -e
 
 OPENWRT_DIR="${1:-../openwrt}"
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 
 if [ ! -d "$OPENWRT_DIR/target/linux" ]; then
     echo "[-] Invalid OpenWrt directory: $OPENWRT_DIR" >&2
