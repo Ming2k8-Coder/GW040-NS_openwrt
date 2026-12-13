@@ -1,7 +1,33 @@
-# Exclude raw flash dumps and extracted binary artifacts from git
-dump/*.bin
-extracted/
+# Build & temporary artifacts
+*.o
+*.ko
+*.elf
 *.bin
 *.dtb
+*.img
+*.tar.gz
+*.tar.xz
+build/
+out/
+
+# OpenWrt buildroot if cloned inside repo
+openwrt/
+
+# Local NAND dumps (keep MD5SUMS.txt)
+dump/*.bin
+dump/*.img
+dump/*.oob
+
+# Python
 __pycache__/
-askpass.bat
+*.py[cod]
+*.egg-info/
+.venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/

@@ -1,0 +1,32 @@
+name: Lint & Validate
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run ShellCheck on scripts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+          shellcheck apply.sh \
+            openwrt-target/base-files/etc/board.d/02_network \
+            openwrt-target/base-files/etc/hotplug.d/firmware/11-mt76-caldata \
+            openwrt-target/base-files/etc/uci-defaults/99_gw040ns_defaults \
+            openwrt-target/base-files/sbin/gw040ns-wanport
+
+  python-syntax:
+    name: Python Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Python scripts
+        run: |
+          python3 -m py_compile scripts/device/*.py scripts/re/*.py
