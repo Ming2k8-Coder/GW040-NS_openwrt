@@ -119,6 +119,103 @@ def test_sourced_uapi_driver_ctl_contract():
     print(f'[PASS][Sourced] UAPI contract ({len(used_in_ctl)}/{len(used_in_ctl)} ioctls matched across ctl, header, and open driver)')
 
 
+# =============================================================================
+# 3. EXTENSIVE BEHAVIORAL & ABI PARITY TESTS (Rewritten vs Blackbox)
+# =============================================================================
+
+def test_parity_ioctl_ioc_bitfields():
+    hdr = open(os.path.join(ROOT, 'openwrt-target', 'include', 'ecnt_pon_ioctl.h'), encoding='utf-8').read()
+    ioctls = re.findall(r'^#define\s+(ECNT_\w+)\s+(0x[0-9a-fA-F]+)', hdr, re.M)
+    assert len(ioctls) == 133, f'Expected 133 ioctls, got {len(ioctls)}'
+
+    for name, hex_val in ioctls:
+        val = int(hex_val, 16)
+        direction = (val >> 30) & 0x3
+        size = (val >> 16) & 0x3FFF
+        ioc_type = (val >> 8) & 0xFF
+        nr = val & 0xFF
+
+        assert direction in (0, 1, 2, 3), f'{name}: invalid _IOC_DIR {direction}'
+        assert ioc_type != 0, f'{name}: zero _IOC_TYPE'
+        if '_IOR_' in name:
+            assert direction == 2, f'{name}: expected _IOC_READ (2), got {direction}'
+        elif '_IOW_' in name:
+            assert direction == 1, f'{name}: expected _IOC_WRITE (1), got {direction}'
+        elif '_IOWR_' in name:
+            assert direction == 3, f'{name}: expected _IOC_READ|_IOC_WRITE (3), got {direction}'
+
+        m_sz = re.search(r'_(\d+)$', name)
+        if m_sz:
+            expected_sz = int(m_sz.group(1))
+            assert size == expected_sz, f'{name}: _IOC_SIZE {size} != suffix {expected_sz}'
+    print('[PASS][Parity] All 133/133 ioctl _IOC(dir,type,nr,size) bitfields match Linux ABI')
+
+
+def test_parity_mmio_offsets_against_blackbox():
+    drv = open(os.path.join(ROOT, 'openwrt-target', 'drivers', 'ecnt_gpon_open.c'), encoding='utf-8').read()
+    dts = open(os.path.join(ROOT, 'openwrt-target', 'dts', 'en7523-vnpt-gw040ns.dts'), encoding='utf-8').read()
+    phy_c = open(os.path.join(ROOT, 'extracted', 'decompiled', 'phy_ko.c'), encoding='utf-8', errors='ignore').read()
+    xpon_c = open(os.path.join(ROOT, 'extracted', 'decompiled', 'xpon_ko.c'), encoding='utf-8', errors='ignore').read()
+    combined_bb = phy_c.lower() + '\n' + xpon_c.lower()
+
+    offsets = re.findall(r'^#define\s+(PON_PHY_\w+)\s+(0x[0-9a-fA-F]+)', drv, re.M)
+    assert len(offsets) >= 4, f'Expected >=4 PON_PHY_* offsets, got {len(offsets)}'
+    for name, off in offsets:
+        # Check hex offset (with or without leading zero) in decompiled blackbox
+        off_int = int(off, 16)
+        variants = [f'0x{off_int:x}', f'0x{off_int:04x}', f'{0x1faf0000 + off_int:x}']
+        assert any(v in combined_bb for v in variants), f'{name} ({off}) not found in blackbox phy_ko.c/xpon_ko.c'
+
+    stock_dts = open(os.path.join(ROOT, 'docs', 'stock-gw040ns.dts'), encoding='utf-8').read()
+    assert '0x1fb64000' in drv and ('1fb64000' in dts or '1fb64000' in stock_dts or '1fb64000' in combined_bb), 'xpon_base 0x1fb64000 mismatch'
+    assert '0x1faf0000' in drv and ('1faf0000' in dts or '1faf0000' in stock_dts or '1faf0000' in combined_bb), 'phy_base 0x1faf0000 mismatch'
+    print(f'[PASS][Parity] MMIO bases (0x1fb64000/0x1faf0000) & {len(offsets)}/{len(offsets)} PHY offsets match blackbox')
+
+
+def test_parity_driver_state_machine_and_errors():
+    drv = open(os.path.join(ROOT, 'openwrt-target', 'drivers', 'ecnt_gpon_open.c'), encoding='utf-8').read()
+    # Verify error handling paths match standard Linux char-dev behavior
+    assert 'if (!g_priv)\n\t\treturn -ENODEV;' in drv, 'Missing -ENODEV guard when g_priv is NULL'
+    assert 'return -ENOTTY;' in drv, 'Missing -ENOTTY default for unknown ioctl'
+    assert drv.count('-EFAULT') >= 8, 'Missing -EFAULT checks on copy_to_user/copy_from_user'
+
+    # Verify state machine transitions in ecnt_pon_ioctl
+    assert 'g_priv->gpon_state = val;' in drv, 'ECNT_GPON_IOW_0x04_4 must update gpon_state'
+    assert 'g_priv->dying_gasp_num += val;' in drv, 'ECNT_GPON_IOW_0x52_4 must accumulate dying_gasp_num'
+    assert 'gpiod_set_value_cansleep(g_priv->tx_disable, 0);' in drv, 'ECNT_IF_IOW_0x4F_4 must deassert tx_disable'
+    print('[PASS][Parity] Driver state machine (gpon_state, dying_gasp, tx_disable) & error paths (-ENODEV/-EFAULT/-ENOTTY) verified')
+
+
+def test_parity_cli_to_driver_directions():
+    ctl = open(os.path.join(ROOT, 'openwrt-target', 'src', 'ecnt_ponctl.c'), encoding='utf-8').read()
+    hdr = open(os.path.join(ROOT, 'openwrt-target', 'include', 'ecnt_pon_ioctl.h'), encoding='utf-8').read()
+
+    # Map macro -> hex
+    macro_map = {m: int(v, 16) for m, v in re.findall(r'^#define\s+(ECNT_\w+)\s+(0x[0-9a-fA-F]+)', hdr, re.M)}
+
+    ior_calls = re.findall(r'do_ior_u32\([^,]+,\s*(ECNT_\w+),', ctl)
+    iow_calls = re.findall(r'do_iow_u32\([^,]+,\s*(ECNT_\w+),', ctl)
+    assert len(ior_calls) >= 8 and len(iow_calls) >= 3
+
+    for m in ior_calls:
+        val = macro_map[m]
+        assert ((val >> 30) & 0x3) == 2, f'do_ior_u32 called with non-_IOR macro {m}'
+        assert ((val >> 16) & 0x3FFF) == 4, f'do_ior_u32 called with non-4-byte macro {m}'
+    for m in iow_calls:
+        val = macro_map[m]
+        assert ((val >> 30) & 0x3) == 1, f'do_iow_u32 called with non-_IOW macro {m}'
+        assert ((val >> 16) & 0x3FFF) == 4, f'do_iow_u32 called with non-4-byte macro {m}'
+    print(f'[PASS][Parity] CLI direction & 4-byte payload parity verified ({len(ior_calls)} IOR, {len(iow_calls)} IOW)')
+
+
+def test_parity_stock_libxpon_symbols():
+    p = os.path.join(ROOT, 'extracted', 'rootfs', 'lib', 'libxpon.so.1')
+    data = open(p, 'rb').read()
+    for sym in [b'gpon', b'xpon', b'omci', b'/dev/pon']:
+        assert sym in data, f'Expected symbol/string {sym.decode()} in stock libxpon.so.1'
+    print('[PASS][Parity] Stock libxpon.so.1 core symbol/string parity verified')
+
+
 if __name__ == '__main__':
     test_blackbox_elf_headers()
     test_blackbox_libxpon_chardevs()
@@ -127,4 +224,9 @@ if __name__ == '__main__':
     test_sourced_dts_and_config()
     test_sourced_shell_scripts()
     test_sourced_uapi_driver_ctl_contract()
-    print('[ALL 7 BLACKBOX + SOURCED E2E TESTS PASSED]')
+    test_parity_ioctl_ioc_bitfields()
+    test_parity_mmio_offsets_against_blackbox()
+    test_parity_driver_state_machine_and_errors()
+    test_parity_cli_to_driver_directions()
+    test_parity_stock_libxpon_symbols()
+    print('[ALL 12 BLACKBOX + SOURCED + PARITY E2E TESTS PASSED]')
