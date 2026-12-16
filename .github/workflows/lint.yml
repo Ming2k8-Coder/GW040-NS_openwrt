@@ -6,9 +6,16 @@ on:
   pull_request:
     branches: [master, main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   shellcheck:
-    name: ShellCheck
+    name: ShellCheck & Permissions
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +28,15 @@ jobs:
             openwrt-target/base-files/etc/hotplug.d/firmware/11-mt76-caldata \
             openwrt-target/base-files/etc/uci-defaults/99_gw040ns_defaults \
             openwrt-target/base-files/sbin/gw040ns-wanport
+      - name: Verify executable permissions
+        run: |
+          for f in apply.sh \
+            openwrt-target/base-files/etc/board.d/02_network \
+            openwrt-target/base-files/etc/hotplug.d/firmware/11-mt76-caldata \
+            openwrt-target/base-files/etc/uci-defaults/99_gw040ns_defaults \
+            openwrt-target/base-files/sbin/gw040ns-wanport; do
+            test -x "$f" || { echo "Missing +x bit: $f"; exit 1; }
+          done
 
   python-syntax:
     name: Python Syntax Check
@@ -30,3 +46,13 @@ jobs:
       - name: Compile Python scripts
         run: |
           python3 -m py_compile scripts/device/*.py scripts/re/*.py
+
+  c-compile:
+    name: C Tooling Build Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ecnt_ponctl with -Werror
+        run: |
+          make -C openwrt-target/src CFLAGS="-Wall -Wextra -Werror -O2"
+          make -C openwrt-target/src clean

@@ -6,6 +6,7 @@ on:
     paths:
       - "openwrt-target/**"
       - "seed/**"
+      - "apply.sh"
       - ".github/workflows/firmware.yml"
   workflow_dispatch:
     inputs:
@@ -17,6 +18,13 @@ on:
         description: "Branch or tag"
         required: true
         default: "main"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -48,15 +56,16 @@ jobs:
 
       - name: Apply GW040-NS board overlay & seed config
         run: |
-          chmod +x gw040ns/apply.sh
           ./gw040ns/apply.sh openwrt
 
       - name: Configure & Build
         working-directory: openwrt
         run: |
           make defconfig
-          yes "" | make kernel_oldconfig || true
           make -j$(nproc) download
+          make -j$(nproc) tools/install
+          make -j$(nproc) toolchain/install
+          yes "" | make target/linux/oldconfig || true
           make -j$(nproc) || make -j1 V=sc
 
       - name: Upload firmware artifacts
