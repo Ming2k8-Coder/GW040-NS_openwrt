@@ -1,0 +1,187 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".gitignore"
+      - "LICENSE"
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect Scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      shell: ${{ steps.scope.outputs.shell }}
+      python: ${{ steps.scope.outputs.python }}
+      c_tooling: ${{ steps.scope.outputs.c_tooling }}
+      dts: ${{ steps.scope.outputs.dts }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Compute CI Scope
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "${EVENT_NAME}" = "pull_request" ] && [ -n "${BASE_SHA}" ]; then
+            changed="$(git diff --name-only "${BASE_SHA}" HEAD)"
+            shell=false; python=false; c_tooling=false; dts=false
+            while IFS= read -r f; do
+              case "$f" in
+                apply.sh|openwrt-target/base-files/*|.github/workflows/ci.yml) shell=true ;;
+              esac
+              case "$f" in
+                scripts/*.py|.github/workflows/ci.yml) python=true ;;
+              esac
+              case "$f" in
+                openwrt-target/src/*|openwrt-target/include/*|.github/workflows/ci.yml) c_tooling=true ;;
+              esac
+              case "$f" in
+                openwrt-target/dts/*|.github/workflows/ci.yml) dts=true ;;
+              esac
+            done <<< "$changed"
+            {
+              echo "shell=${shell}"
+              echo "python=${python}"
+              echo "c_tooling=${c_tooling}"
+              echo "dts=${dts}"
+            } >> "${GITHUB_OUTPUT}"
+          else
+            {
+              echo "shell=true"
+              echo "python=true"
+              echo "c_tooling=true"
+              echo "dts=true"
+            } >> "${GITHUB_OUTPUT}"
+          fi
+
+  shellcheck:
+    name: ShellCheck & Permissions
+    needs: changes
+    if: needs.changes.outputs.shell == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Run ShellCheck on scripts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+          shellcheck -e SC1091 apply.sh \
+            openwrt-target/base-files/etc/board.d/02_network \
+            openwrt-target/base-files/etc/hotplug.d/firmware/11-mt76-caldata \
+            openwrt-target/base-files/etc/uci-defaults/99_gw040ns_defaults \
+            openwrt-target/base-files/sbin/gw040ns-wanport
+
+      - name: Verify executable permissions
+        run: |
+          for f in apply.sh \
+            openwrt-target/base-files/etc/board.d/02_network \
+            openwrt-target/base-files/etc/hotplug.d/firmware/11-mt76-caldata \
+            openwrt-target/base-files/etc/uci-defaults/99_gw040ns_defaults \
+            openwrt-target/base-files/sbin/gw040ns-wanport; do
+            test -x "$f" || { echo "::error::Missing +x bit: $f"; exit 1; }
+          done
+
+  python-syntax:
+    name: Python Syntax Check
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Compile Python scripts
+        run: python3 -m py_compile scripts/device/*.py scripts/re/*.py
+
+  c-compile:
+    name: C Tooling Build Check
+    needs: changes
+    if: needs.changes.outputs.c_tooling == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Build ecnt_ponctl with -Werror
+        run: |
+          make -C openwrt-target/src CFLAGS="-Wall -Wextra -Werror -O2"
+          make -C openwrt-target/src clean
+
+  dts-check:
+    name: Device Tree Hygiene
+    needs: changes
+    if: needs.changes.outputs.dts == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Validate DTS SPDX & formatting
+        run: |
+          dts="openwrt-target/dts/en7523-vnpt-gw040ns.dts"
+          head -n 1 "$dts" | grep -q "SPDX-License-Identifier:" || { echo "::error::Missing SPDX header in $dts"; exit 1; }
+          ! grep -q $'\r' "$dts" || { echo "::error::CRLF detected in $dts"; exit 1; }
+          ! grep -n '^ ' "$dts" || { echo "::error::Space indentation detected in $dts (use tabs)"; exit 1; }
+
+  quality-gate:
+    name: Quality Gate
+    needs: [changes, shellcheck, python-syntax, c-compile, dts-check]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirm Every Gate Passed
+        shell: bash
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          SHELLCHECK: ${{ needs.shellcheck.result }}
+          PYTHON_SYNTAX: ${{ needs.python-syntax.result }}
+          C_COMPILE: ${{ needs.c-compile.result }}
+          DTS_CHECK: ${{ needs.dts-check.result }}
+        run: |
+          failed=0
+          echo "changes: ${CHANGES}"
+          if [ "${CHANGES}" != "success" ]; then
+            echo "::error::changes did not succeed (${CHANGES})"
+            failed=1
+          fi
+          for entry in \
+            "shellcheck:${SHELLCHECK}" \
+            "python-syntax:${PYTHON_SYNTAX}" \
+            "c-compile:${C_COMPILE}" \
+            "dts-check:${DTS_CHECK}"; do
+            name="${entry%%:*}"
+            result="${entry#*:}"
+            echo "${name}: ${result}"
+            if [ "${result}" != "success" ] && [ "${result}" != "skipped" ]; then
+              echo "::error::${name} did not succeed (${result})"
+              failed=1
+            fi
+          done
+          exit "${failed}"

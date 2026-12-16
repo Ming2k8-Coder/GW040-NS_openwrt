@@ -1,6 +1,7 @@
 # VNPT iGate GW040-NS — OpenWrt Port
 
-[![Lint & Validate](https://github.com/Ming2k8-Coder/GW040-NS_openwrt/actions/workflows/lint.yml/badge.svg)](https://github.com/Ming2k8-Coder/GW040-NS_openwrt/actions/workflows/lint.yml)
+[![CI](https://github.com/Ming2k8-Coder/GW040-NS_openwrt/actions/workflows/ci.yml/badge.svg)](https://github.com/Ming2k8-Coder/GW040-NS_openwrt/actions/workflows/ci.yml)
+[![Security Scan](https://github.com/Ming2k8-Coder/GW040-NS_openwrt/actions/workflows/security.yml/badge.svg)](https://github.com/Ming2k8-Coder/GW040-NS_openwrt/actions/workflows/security.yml)
 [![Build OpenWrt](https://github.com/Ming2k8-Coder/GW040-NS_openwrt/actions/workflows/firmware.yml/badge.svg)](https://github.com/Ming2k8-Coder/GW040-NS_openwrt/actions/workflows/firmware.yml)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/License-GPL--2.0--or--later-blue.svg)](LICENSE)
 

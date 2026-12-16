@@ -2,7 +2,14 @@ name: Build OpenWrt (VNPT iGate GW040-NS)
 
 on:
   push:
-    branches: [master]
+    branches: [master, main]
+    paths:
+      - "openwrt-target/**"
+      - "seed/**"
+      - "apply.sh"
+      - ".github/workflows/firmware.yml"
+  pull_request:
+    branches: [master, main]
     paths:
       - "openwrt-target/**"
       - "seed/**"
@@ -18,20 +25,34 @@ on:
         description: "Branch or tag"
         required: true
         default: "main"
+  workflow_call:
+    inputs:
+      openwrt_repo:
+        description: "OpenWrt repository URL with EN7523/econet support"
+        required: false
+        default: "https://github.com/openwrt/openwrt.git"
+        type: string
+      openwrt_branch:
+        description: "Branch or tag"
+        required: false
+        default: "main"
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: firmware-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
+    name: Build Firmware
     runs-on: ubuntu-24.04
+    timeout-minutes: 180
     steps:
       - name: Checkout GW040-NS_openwrt
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: gw040ns
 
@@ -44,8 +65,8 @@ jobs:
 
       - name: Clone OpenWrt source
         run: |
-          REPO="${{ github.event.inputs.openwrt_repo || 'https://github.com/openwrt/openwrt.git' }}"
-          BRANCH="${{ github.event.inputs.openwrt_branch || 'main' }}"
+          REPO="${{ inputs.openwrt_repo || 'https://github.com/openwrt/openwrt.git' }}"
+          BRANCH="${{ inputs.openwrt_branch || 'main' }}"
           git clone --depth 1 -b "$BRANCH" "$REPO" openwrt
 
       - name: Update feeds
@@ -55,24 +76,30 @@ jobs:
           ./scripts/feeds install -a
 
       - name: Apply GW040-NS board overlay & seed config
-        run: |
-          ./gw040ns/apply.sh openwrt
+        run: ./gw040ns/apply.sh openwrt
 
       - name: Configure & Build
         working-directory: openwrt
         run: |
           make defconfig
-          make -j$(nproc) download
-          make -j$(nproc) tools/install
-          make -j$(nproc) toolchain/install
+          make -j"$(nproc)" download
+          make -j"$(nproc)" tools/install
+          make -j"$(nproc)" toolchain/install
           yes "" | make target/linux/oldconfig || true
-          make -j$(nproc) || make -j1 V=sc
+          make -j"$(nproc)" || make -j1 V=sc
+
+      - name: Stage firmware artifacts & SHA256SUMS
+        run: |
+          mkdir -p dist
+          find openwrt/bin/targets -type f \( -name "*gw040-ns*initramfs*" -o -name "*gw040-ns*sysupgrade*" \) -exec cp -v {} dist/ \;
+          if [ -n "$(ls -A dist 2>/dev/null)" ]; then
+            (cd dist && sha256sum * > SHA256SUMS.txt)
+          fi
 
       - name: Upload firmware artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: gw040ns-openwrt-firmware
-          path: |
-            openwrt/bin/targets/*/*/*gw040-ns*initramfs*
-            openwrt/bin/targets/*/*/*gw040-ns*sysupgrade*
+          path: dist/*
+          retention-days: 14
           if-no-files-found: warn
