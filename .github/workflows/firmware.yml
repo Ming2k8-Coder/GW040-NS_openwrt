@@ -1,20 +1,6 @@
 name: Build OpenWrt (VNPT iGate GW040-NS)
 
 on:
-  push:
-    branches: [master, main]
-    paths:
-      - "openwrt-target/**"
-      - "seed/**"
-      - "apply.sh"
-      - ".github/workflows/firmware.yml"
-  pull_request:
-    branches: [master, main]
-    paths:
-      - "openwrt-target/**"
-      - "seed/**"
-      - "apply.sh"
-      - ".github/workflows/firmware.yml"
   workflow_dispatch:
     inputs:
       openwrt_repo:
