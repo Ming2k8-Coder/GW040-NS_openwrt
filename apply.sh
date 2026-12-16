@@ -26,6 +26,8 @@ mkdir -p \
     "$TARGET_DIR/base-files/etc/hotplug.d/firmware" \
     "$TARGET_DIR/base-files/etc/uci-defaults" \
     "$TARGET_DIR/base-files/sbin" \
+    "$TARGET_DIR/files/drivers/net/ecnt_gpon_open" \
+    "$TARGET_DIR/files/include" \
     "$OPENWRT_DIR/package/utils/ecnt_ponctl/src" \
     "$OPENWRT_DIR/package/utils/ecnt_ponctl/include"
 
@@ -52,6 +54,11 @@ chmod +x \
 cp "$SCRIPT_DIR/openwrt-target/package/ecnt_ponctl/Makefile" "$OPENWRT_DIR/package/utils/ecnt_ponctl/"
 cp "$SCRIPT_DIR/openwrt-target/src/ecnt_ponctl.c" "$OPENWRT_DIR/package/utils/ecnt_ponctl/src/"
 cp "$SCRIPT_DIR/openwrt-target/include/ecnt_pon_ioctl.h" "$OPENWRT_DIR/package/utils/ecnt_ponctl/include/"
+
+cp "$SCRIPT_DIR/openwrt-target/drivers/ecnt_gpon_open.c" "$TARGET_DIR/files/drivers/net/ecnt_gpon_open/"
+cp "$SCRIPT_DIR/openwrt-target/drivers/Makefile" "$TARGET_DIR/files/drivers/net/ecnt_gpon_open/"
+cp "$SCRIPT_DIR/openwrt-target/drivers/Kconfig" "$TARGET_DIR/files/drivers/net/ecnt_gpon_open/"
+cp "$SCRIPT_DIR/openwrt-target/include/ecnt_pon_ioctl.h" "$TARGET_DIR/files/include/"
 
 cp "$SCRIPT_DIR/seed/gw040ns.config" "$OPENWRT_DIR/.config"
 echo "[+] Done. Run 'make defconfig && make -j\$(nproc)' in $OPENWRT_DIR"

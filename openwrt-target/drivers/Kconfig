@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+config ECNT_GPON_OPEN
+	tristate "EcoNet EN7523 open-source GPON /dev/pon driver"
+	depends on ARCH_AIROHA || COMPILE_TEST
+	default m
+	help
+	  Open-source GPON /dev/pon character device driver for EcoNet/Airoha
+	  EN7523 (VNPT iGate GW040-NS).

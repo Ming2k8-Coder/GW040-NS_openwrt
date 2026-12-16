@@ -1,9 +1,12 @@
 import os
 import re
+import shutil
 import struct
 import subprocess
 
-ROOT = r'D:\Projects\GW040-NS_openwrt'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HAS_EXTRACTED = os.path.isdir(os.path.join(ROOT, 'extracted', 'rootfs'))
+HAS_DUMP = os.path.isfile(os.path.join(ROOT, 'dump', 'mtd11_reservearea.bin'))
 
 
 # =============================================================================
@@ -11,17 +14,20 @@ ROOT = r'D:\Projects\GW040-NS_openwrt'
 # =============================================================================
 
 def test_blackbox_elf_headers():
+    if not HAS_EXTRACTED:
+        print('[SKIP][Blackbox] extracted/rootfs not present (gitignored)')
+        return
     rootfs = os.path.join(ROOT, 'extracted', 'rootfs')
     targets = [
-        (r'lib\modules\xpon.ko', True),
-        (r'lib\modules\phy.ko', True),
-        (r'lib\modules\tcledctrl.ko', True),
-        (r'lib\modules\eth.ko', True),
-        (r'lib\libxpon.so.1', False),
-        (r'userfs\bin\omci', False),
+        (('lib', 'modules', 'xpon.ko'), True),
+        (('lib', 'modules', 'phy.ko'), True),
+        (('lib', 'modules', 'tcledctrl.ko'), True),
+        (('lib', 'modules', 'eth.ko'), True),
+        (('lib', 'libxpon.so.1',), False),
+        (('userfs', 'bin', 'omci'), False),
     ]
     for rel, expect_symtab in targets:
-        p = os.path.join(rootfs, rel)
+        p = os.path.join(rootfs, *rel)
         assert os.path.exists(p), f'Missing blackbox binary: {p}'
         data = open(p, 'rb').read()
         assert data[:4] == b'\x7fELF', f'Not ELF: {rel}'
@@ -35,6 +41,9 @@ def test_blackbox_elf_headers():
 
 
 def test_blackbox_libxpon_chardevs():
+    if not HAS_EXTRACTED:
+        print('[SKIP][Blackbox] libxpon.so.1 not present (gitignored)')
+        return
     p = os.path.join(ROOT, 'extracted', 'rootfs', 'lib', 'libxpon.so.1')
     data = open(p, 'rb').read()
     for dev in [b'/dev/pon', b'/dev/gpon_flow', b'/dev/ponvlan', b'/dev/xponmap', b'/dev/ponmacfilter']:
@@ -43,6 +52,9 @@ def test_blackbox_libxpon_chardevs():
 
 
 def test_blackbox_mt7916_caldata():
+    if not HAS_DUMP:
+        print('[SKIP][Blackbox] dump/mtd11_reservearea.bin not present (gitignored)')
+        return
     p = os.path.join(ROOT, 'dump', 'mtd11_reservearea.bin')
     assert os.path.exists(p), 'Missing mtd11_reservearea.bin'
     with open(p, 'rb') as f:
@@ -53,8 +65,12 @@ def test_blackbox_mt7916_caldata():
 
 
 def test_blackbox_ioctl_parity():
+    xpon_path = os.path.join(ROOT, 'extracted', 'decompiled', 'xpon_ko.c')
+    if not os.path.isfile(xpon_path):
+        print('[SKIP][Blackbox] extracted/decompiled/xpon_ko.c not present (gitignored)')
+        return
     hdr = open(os.path.join(ROOT, 'openwrt-target', 'include', 'ecnt_pon_ioctl.h'), encoding='utf-8').read()
-    xpon_c = open(os.path.join(ROOT, 'extracted', 'decompiled', 'xpon_ko.c'), encoding='utf-8', errors='ignore').read()
+    xpon_c = open(xpon_path, encoding='utf-8', errors='ignore').read()
     ioctls = re.findall(r'^#define\s+(ECNT_\w+)\s+(0x[0-9a-fA-F]+)', hdr, re.M)
     assert len(ioctls) == 133, f'Expected 133 ioctls, got {len(ioctls)}'
     for name, hex_val in ioctls:
@@ -86,16 +102,16 @@ def test_sourced_dts_and_config():
 
 
 def test_sourced_shell_scripts():
-    sh = r'C:\Program Files\Git\bin\sh.exe'
+    sh = shutil.which('sh') or r'C:\Program Files\Git\bin\sh.exe'
     scripts = [
-        r'apply.sh',
-        r'openwrt-target\base-files\etc\board.d\02_network',
-        r'openwrt-target\base-files\etc\hotplug.d\firmware\11-mt76-caldata',
-        r'openwrt-target\base-files\etc\uci-defaults\99_gw040ns_defaults',
-        r'openwrt-target\base-files\sbin\gw040ns-wanport',
+        ('apply.sh',),
+        ('openwrt-target', 'base-files', 'etc', 'board.d', '02_network'),
+        ('openwrt-target', 'base-files', 'etc', 'hotplug.d', 'firmware', '11-mt76-caldata'),
+        ('openwrt-target', 'base-files', 'etc', 'uci-defaults', '99_gw040ns_defaults'),
+        ('openwrt-target', 'base-files', 'sbin', 'gw040ns-wanport'),
     ]
     for s in scripts:
-        p = os.path.join(ROOT, s)
+        p = os.path.join(ROOT, *s)
         res = subprocess.run([sh, '-n', p], capture_output=True, text=True)
         assert res.returncode == 0, f'Syntax error in {s}: {res.stderr}'
     print(f'[PASS][Sourced] Shell syntax check ({len(scripts)}/{len(scripts)} scripts)')
@@ -152,10 +168,15 @@ def test_parity_ioctl_ioc_bitfields():
 
 
 def test_parity_mmio_offsets_against_blackbox():
+    phy_path = os.path.join(ROOT, 'extracted', 'decompiled', 'phy_ko.c')
+    xpon_path = os.path.join(ROOT, 'extracted', 'decompiled', 'xpon_ko.c')
+    if not (os.path.isfile(phy_path) and os.path.isfile(xpon_path)):
+        print('[SKIP][Parity] extracted/decompiled/{phy_ko.c,xpon_ko.c} not present (gitignored)')
+        return
     drv = open(os.path.join(ROOT, 'openwrt-target', 'drivers', 'ecnt_gpon_open.c'), encoding='utf-8').read()
     dts = open(os.path.join(ROOT, 'openwrt-target', 'dts', 'en7523-vnpt-gw040ns.dts'), encoding='utf-8').read()
-    phy_c = open(os.path.join(ROOT, 'extracted', 'decompiled', 'phy_ko.c'), encoding='utf-8', errors='ignore').read()
-    xpon_c = open(os.path.join(ROOT, 'extracted', 'decompiled', 'xpon_ko.c'), encoding='utf-8', errors='ignore').read()
+    phy_c = open(phy_path, encoding='utf-8', errors='ignore').read()
+    xpon_c = open(xpon_path, encoding='utf-8', errors='ignore').read()
     combined_bb = phy_c.lower() + '\n' + xpon_c.lower()
 
     offsets = re.findall(r'^#define\s+(PON_PHY_\w+)\s+(0x[0-9a-fA-F]+)', drv, re.M)
@@ -210,6 +231,9 @@ def test_parity_cli_to_driver_directions():
 
 
 def test_parity_stock_libxpon_symbols():
+    if not HAS_EXTRACTED:
+        print('[SKIP][Parity] libxpon.so.1 not present (gitignored)')
+        return
     p = os.path.join(ROOT, 'extracted', 'rootfs', 'lib', 'libxpon.so.1')
     data = open(p, 'rb').read()
     for sym in [b'gpon', b'xpon', b'omci', b'/dev/pon']:
