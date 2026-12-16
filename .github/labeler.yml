@@ -1,0 +1,39 @@
+"area:dts":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "openwrt-target/dts/**"
+
+"area:board-support":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "openwrt-target/image/**"
+          - "openwrt-target/base-files/**"
+          - "apply.sh"
+
+"area:gpon":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "openwrt-target/src/**"
+          - "openwrt-target/include/**"
+          - "openwrt-target/package/**"
+
+"area:seed":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "seed/**"
+
+"area:scripts":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "scripts/**"
+
+"area:docs":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "*.md"
+
+"area:ci":
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"

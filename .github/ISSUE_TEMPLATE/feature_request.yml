@@ -1,0 +1,39 @@
+name: Feature / Board Support Request
+description: Propose a new board feature, GPON/OMCI capability, driver addition, or tooling improvement
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target Area
+      options:
+        - Device Tree (DTS)
+        - Image / Sysupgrade / Base Files
+        - GPON / BOSA / ecnt_ponctl
+        - Wi-Fi (MT7916) / Switch (MT7530)
+        - RE / Device Tooling (scripts/)
+        - CI / Documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Missing Capability
+      placeholder: Describe what hardware feature, OpenWrt integration, or script capability is missing.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution / Implementation Notes
+      placeholder: Share register offsets, stock binary findings, DTS bindings, or CLI behavior if known.
+    validations:
+      required: true
+
+  - type: textarea
+    id: references
+    attributes:
+      label: References (Stock Logs, Upstream OpenWrt Commits, Docs)
+      placeholder: Links to relevant docs/ entries, upstream OpenWrt PRs, or sanitized stock outputs.

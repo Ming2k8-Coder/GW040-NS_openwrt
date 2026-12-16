@@ -1,0 +1,7 @@
+# Default owner for all board support, RE tooling, documentation, and CI
+* @Ming2k8-Coder
+
+/openwrt-target/ @Ming2k8-Coder
+/scripts/ @Ming2k8-Coder
+/docs/ @Ming2k8-Coder
+/.github/ @Ming2k8-Coder
