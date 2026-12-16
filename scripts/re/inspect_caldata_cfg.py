@@ -1,7 +1,13 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+import os
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 import os, struct
 
 # 1. Check mtd11_reservearea.bin for non-FF regions and MediaTek EEPROM signatures
-res_path = r'D:\Projects\GW040-NS_openwrt\dump\mtd11_reservearea.bin'
+res_path = str(REPO_ROOT / 'dump/mtd11_reservearea.bin')
 with open(res_path, 'rb') as f:
     res = f.read()
 
@@ -18,7 +24,7 @@ for off, hdr in non_ff[:20]:
     print(f'    0x{off:06x}: {hdr}')
 
 # 2. Check ctromfile.cfg for Wi-Fi / Chip / Board clues
-cfg_path = r'D:\Projects\GW040-NS_openwrt\extracted\romfile\ctromfile.cfg'
+cfg_path = str(REPO_ROOT / 'extracted/romfile/ctromfile.cfg')
 with open(cfg_path, 'rb') as f:
     cfg = f.read().decode('latin1', errors='replace')
 for kw in ['WLan', 'MT7', '7615', '7603', '7915', '7523', 'GW040', 'Product']:

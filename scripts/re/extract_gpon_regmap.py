@@ -1,7 +1,13 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+import os
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 import os, re, collections
 
-dec_dir = r'D:\Projects\GW040-NS_openwrt\extracted\decompiled'
-out_md = r'D:\Projects\GW040-NS_openwrt\docs\gpon-register-and-ioctl-map.md'
+dec_dir = str(REPO_ROOT / 'extracted/decompiled')
+out_md = str(REPO_ROOT / 'docs/gpon-register-and-ioctl-map.md')
 
 files = ['phy_ko.c', 'xpon_ko.c', 'xpon_int_ko.c', 'gpon_flow_ko.c', 'xponmap_ko.c', 'ponvlan_ko.c', 'fe_core_ko.c', 'eth_ko.c', 'eth_ephy_ko.c', 'qdma_lan_ko.c', 'qdma_wan_ko.c', 'npu_ko.c', 'ponmacfilter_ko.c', 'xpon_igmp_ko.c', 'ecnthook_ko.c', 'sif_ko.c']
 

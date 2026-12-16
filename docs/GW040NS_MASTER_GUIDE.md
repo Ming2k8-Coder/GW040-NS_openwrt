@@ -47,7 +47,7 @@ Tài khoản kỹ thuật viên nhà mạng mở khóa 100% menu WebUI:
 ## 3. Bản đồ Phân vùng Flash MTD & Dữ liệu Sao lưu
 
 Toàn bộ 12 phân vùng MTD đã được stream và sao lưu nguyên vẹn về máy tính tại:
-`C:\Users\84983\.gemini\antigravity\scratch\gw040ns_dump\`
+`./dump/` (local gitignored backup directory)
 
 | Phân vùng | File sao lưu | Dung lượng | MD5 Checksum | Mô tả chức năng |
 |---|---|---|---|---|
@@ -70,7 +70,7 @@ Toàn bộ 12 phân vùng MTD đã được stream và sao lưu nguyên vẹn v�
 
 ### 4.1. Hồ sơ phân tích
 - **Máy chủ điều khiển (ACS Server):** `http://10.149.247.147:8091`
-- **Giao tiếp quản lý ngầm:** Chạy qua VLAN `nas0_0` (IP nội bộ: `10.61.60.192`)
+- **Giao tiếp quản lý ngầm:** Chạy qua VLAN `nas0_0` (IP nội bộ: `10.x.x.x` (redacted))
 - **Cổng mở chờ lệnh (Listener):** Port `7547` (`/tr69`)
 - **Tác vụ ngầm:** Tự động gửi telemetry định kỳ (mật khẩu Wi-Fi, IP/MAC các thiết bị kết nối), cho phép nhà mạng từ xa đổi pass, nạp đè firmware hoặc ép reboot.
 

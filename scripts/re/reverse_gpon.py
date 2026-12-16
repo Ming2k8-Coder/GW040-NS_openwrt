@@ -1,6 +1,12 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+import os
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 import os, lzma, re
 
-out_dir = r'D:\Projects\GW040-NS_openwrt\extracted\fit'
+out_dir = str(REPO_ROOT / 'extracted/fit')
 k_lzma = os.path.join(out_dir, '_images_kernel@1.bin')
 k_raw_path = os.path.join(out_dir, 'vmlinux.bin')
 
@@ -29,13 +35,13 @@ if k_raw:
     seen = set()
     uniq = [x for x in gpon_strs if not (x in seen or seen.add(x))]
     print(f'[kernel] Found {len(uniq)} unique GPON/XPON/OMCI strings')
-    with open(r'D:\Projects\GW040-NS_openwrt\docs\gpon-kernel-strings.txt', 'w', encoding='utf-8') as out:
+    with open(str(REPO_ROOT / 'docs/gpon-kernel-strings.txt'), 'w', encoding='utf-8') as out:
         out.write('\n'.join(uniq) + '\n')
     for x in uniq[:45]:
         print(' ', x)
 
 # 3. Inspect ctromfile.cfg for GPON/OMCI/Optical parameters
-cfg_path = r'D:\Projects\GW040-NS_openwrt\extracted\romfile\ctromfile.cfg'
+cfg_path = str(REPO_ROOT / 'extracted/romfile/ctromfile.cfg')
 with open(cfg_path, 'r', encoding='latin1', errors='replace') as f:
     cfg_lines = f.readlines()
 

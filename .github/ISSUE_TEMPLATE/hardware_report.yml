@@ -1,0 +1,36 @@
+name: Hardware / Board Verification Report
+description: Submit hardware revision details, MTD layout, or UART bootlog from a VNPT iGate GW040-NS unit
+labels: ["hardware"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Help verify hardware revisions and OpenWrt boot compatibility. Remember to redact `xponSN` and `ethaddr`.
+
+  - type: input
+    id: hw_rev
+    attributes:
+      label: Hardware Revision / Stock Firmware Version
+      placeholder: "e.g., GW040-NS v1.0, stock kernel 4.4.115"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Verified Subsystems
+      options:
+        - label: UART console (`115200 8N1`)
+        - label: Initramfs boot via TFTP
+        - label: MT7530 Ethernet LAN ports (`eth0.1`–`eth0.4`)
+        - label: MT7916 Wi-Fi 6 (2.4 GHz + 5 GHz DBDC)
+        - label: LEDs & Reset/WPS buttons
+        - label: Sysupgrade persistence
+
+  - type: textarea
+    id: bootlog
+    attributes:
+      label: Sanitized Bootlog / `/proc/mtd` / `lspci`
+      render: shell
+    validations:
+      required: true

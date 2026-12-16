@@ -11,7 +11,8 @@ import ghidra.program.model.listing.FunctionIterator;
 public class DecompileAllToC extends GhidraScript {
     @Override
     public void run() throws Exception {
-        File outDir = new File("D:\\Projects\\GW040-NS_openwrt\\extracted\\decompiled");
+        String outPath = System.getenv("GW040NS_DECOMPILED_DIR");
+        File outDir = new File(outPath != null && !outPath.isEmpty() ? outPath : "extracted/decompiled");
         if (!outDir.exists()) outDir.mkdirs();
 
         String baseName = currentProgram.getName().replace(".", "_");

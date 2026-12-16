@@ -1,0 +1,47 @@
+name: Bug Report
+description: Report a build failure, boot issue, or driver bug on VNPT iGate GW040-NS
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please redact personal identifiers (`xponSN`, MAC addresses, PPPoE credentials, ISP IPs) before submitting logs.
+
+  - type: input
+    id: commit
+    attributes:
+      label: Repository / OpenWrt Commit
+      description: Commit SHA of GW040-NS_openwrt and OpenWrt tree used
+      placeholder: "GW040-NS_openwrt@3c425ff, openwrt@main"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where did the issue occur?
+      options:
+        - Build / Compilation
+        - Initramfs boot (UART / TFTP)
+        - Sysupgrade / Flash
+        - Ethernet / Switch (MT7530)
+        - Wi-Fi 6 (MT7916)
+        - GPON / BOSA / Optical
+        - RE / Device Script
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description & Steps to Reproduce
+      placeholder: Describe what happened and how to reproduce it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs (dmesg / UART / build output)
+      description: Paste sanitized serial bootlog or build error output.
+      render: shell

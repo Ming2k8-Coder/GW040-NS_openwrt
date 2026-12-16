@@ -1,7 +1,13 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+import os
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 import os, gzip, struct
 
-dump_dir = r'D:\Projects\GW040-NS_openwrt\dump'
-out_dir = r'D:\Projects\GW040-NS_openwrt\extracted'
+dump_dir = str(REPO_ROOT / 'dump')
+out_dir = str(REPO_ROOT / 'extracted')
 os.makedirs(out_dir, exist_ok=True)
 
 # 1. Inspect mtd1_romfile.bin (gzip)

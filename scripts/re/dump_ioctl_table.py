@@ -1,6 +1,12 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+import os
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 import re, os
 
-txt = open(r'D:\Projects\GW040-NS_openwrt\extracted\decompiled\xpon_ko.c', encoding='utf-8', errors='ignore').read()
+txt = open(str(REPO_ROOT / 'extracted/decompiled/xpon_ko.c'), encoding='utf-8', errors='ignore').read()
 
 sections = [
     ('PHY', 0xd7, 'phy_cmd_proc'),
@@ -49,7 +55,7 @@ for label, magic, fn in sections:
 
 header.append('#endif /* _ECNT_PON_IOCTL_H_ */')
 
-out_dir = r'D:\Projects\GW040-NS_openwrt\openwrt-target\include'
+out_dir = str(REPO_ROOT / 'openwrt-target/include')
 os.makedirs(out_dir, exist_ok=True)
 out_p = os.path.join(out_dir, 'ecnt_pon_ioctl.h')
 with open(out_p, 'w', encoding='utf-8') as f:

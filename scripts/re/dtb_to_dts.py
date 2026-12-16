@@ -1,7 +1,13 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+import os
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 import os, struct
 
-dtb_path = r'D:\Projects\GW040-NS_openwrt\extracted\fit\_images_fdt@1.bin'
-out_dts = r'D:\Projects\GW040-NS_openwrt\docs\stock-gw040ns.dts'
+dtb_path = str(REPO_ROOT / 'extracted/fit/_images_fdt@1.bin')
+out_dts = str(REPO_ROOT / 'docs/stock-gw040ns.dts')
 
 with open(dtb_path, 'rb') as f:
     data = f.read()

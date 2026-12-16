@@ -1,7 +1,13 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+import os
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 import os, struct
 
-tclinux_path = r'D:\Projects\GW040-NS_openwrt\dump\mtd4_tclinux.bin'
-out_dir = r'D:\Projects\GW040-NS_openwrt\extracted\fit'
+tclinux_path = str(REPO_ROOT / 'dump/mtd4_tclinux.bin')
+out_dir = str(REPO_ROOT / 'extracted/fit')
 os.makedirs(out_dir, exist_ok=True)
 
 with open(tclinux_path, 'rb') as f:

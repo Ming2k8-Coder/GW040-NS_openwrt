@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: OpenWrt Forum (Airoha / EcoNet)
+    url: https://forum.openwrt.org/
+    about: General OpenWrt discussion and upstream target support

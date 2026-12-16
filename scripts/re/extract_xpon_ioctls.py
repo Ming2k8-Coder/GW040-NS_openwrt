@@ -1,6 +1,12 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+import os
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 import re
 
-with open(r'D:\Projects\GW040-NS_openwrt\extracted\decompiled\xpon_ko.c', encoding='utf-8', errors='ignore') as f:
+with open(str(REPO_ROOT / 'extracted/decompiled/xpon_ko.c'), encoding='utf-8', errors='ignore') as f:
     txt = f.read()
 
 # Find ioctl and netdev registration functions

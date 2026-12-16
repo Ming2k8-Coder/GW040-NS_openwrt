@@ -1,12 +1,18 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+import os
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 import os, re
 
-base = r'D:\Projects\GW040-NS_openwrt\extracted\rootfs'
+base = str(REPO_ROOT / 'extracted/rootfs')
 bins = [
-    r'userfs\bin\omci',
-    r'userfs\bin\ponmgr',
-    r'lib\libxpon.so.1',
-    r'lib\libapi_omci_lib.so.2.2.2',
-    r'lib\libapi_omci_adpt.so.1.0.0',
+    'userfs/bin/omci',
+    'userfs/bin/ponmgr',
+    'lib/libxpon.so.1',
+    'lib/libapi_omci_lib.so.2.2.2',
+    'lib/libapi_omci_adpt.so.1.0.0',
 ]
 
 out_lines = ['# GW040-NS Userspace GPON/OMCI Reverse Analysis', '']
@@ -23,7 +29,7 @@ for b in bins:
     out_lines.append(f'- **API/Symbol Strings ({len(apis)}):** ' + ', '.join(f'`{x}`' for x in apis[:35]))
     out_lines.append('')
 
-out_p = r'D:\Projects\GW040-NS_openwrt\docs\omci-userspace-map.md'
+out_p = str(REPO_ROOT / 'docs/omci-userspace-map.md')
 with open(out_p, 'w', encoding='utf-8') as f:
     f.write('\n'.join(out_lines) + '\n')
 print(f'Wrote {out_p}')

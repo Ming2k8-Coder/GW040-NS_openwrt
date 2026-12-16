@@ -1,7 +1,13 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+import os
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 import os, struct, lzma
 
-sq_path = r'D:\Projects\GW040-NS_openwrt\extracted\fit\_images_filesystem@1.bin'
-out_dir = r'D:\Projects\GW040-NS_openwrt\extracted\rootfs'
+sq_path = str(REPO_ROOT / 'extracted/fit/_images_filesystem@1.bin')
+out_dir = str(REPO_ROOT / 'extracted/rootfs')
 os.makedirs(out_dir, exist_ok=True)
 
 with open(sq_path, 'rb') as f:
