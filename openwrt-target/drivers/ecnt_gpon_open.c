@@ -11,6 +11,7 @@
 #include <linux/io.h>
 #include <linux/uaccess.h>
 #include <linux/gpio/consumer.h>
+#include <linux/mutex.h>
 
 #include "../include/ecnt_pon_ioctl.h"
 
@@ -27,6 +28,7 @@ struct ecnt_gpon_priv {
 	void __iomem *xpon_base;	/* 0x1fb64000 */
 	void __iomem *phy_base;		/* 0x1faf0000 */
 	struct gpio_desc *tx_disable;
+	struct mutex lock;
 	u32 gpon_state;			/* O1..O7 */
 	u32 response_time;
 	u32 superframe_cnt;
@@ -59,12 +61,9 @@ static long ecnt_pon_generic_ioctl(unsigned int cmd, unsigned long arg)
 	return 0;
 }
 
-static long ecnt_pon_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+static long ecnt_pon_ioctl_locked(struct file *file, unsigned int cmd, unsigned long arg)
 {
 	u32 val = 0;
-
-	if (!g_priv)
-		return -ENODEV;
 
 	switch (cmd) {
 	case ECNT_PHY_IOR_0x01_4:
@@ -244,6 +243,19 @@ static long ecnt_pon_ioctl(struct file *file, unsigned int cmd, unsigned long ar
 	}
 }
 
+static long ecnt_pon_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+{
+	long ret;
+
+	if (!g_priv)
+		return -ENODEV;
+
+	mutex_lock(&g_priv->lock);
+	ret = ecnt_pon_ioctl_locked(file, cmd, arg);
+	mutex_unlock(&g_priv->lock);
+	return ret;
+}
+
 static const struct file_operations ecnt_pon_fops = {
 	.owner		= THIS_MODULE,
 	.unlocked_ioctl	= ecnt_pon_ioctl,
@@ -263,6 +275,8 @@ static int ecnt_gpon_probe(struct platform_device *pdev)
 	priv = devm_kzalloc(&pdev->dev, sizeof(*priv), GFP_KERNEL);
 	if (!priv)
 		return -ENOMEM;
+
+	mutex_init(&priv->lock);
 
 	priv->xpon_base = devm_platform_ioremap_resource(pdev, 0);
 	if (IS_ERR(priv->xpon_base))

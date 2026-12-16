@@ -83,13 +83,12 @@
 
 &gpio1 {
 	status = "okay";
+};
 
-	gpon-tx-disable {
-		gpio-hog;
-		gpios = <6 GPIO_ACTIVE_HIGH>; /* GPIO 38 = gpio1[6]: LED_PHY_TX_POWER_DISABLE */
-		output-high;
-		line-name = "gpon-tx-disable";
-	};
+xpon@1fb64000 {
+	compatible = "econet,ecnt-xpon";
+	reg = <0x1fb64000 0x10000>, <0x1faf0000 0x10000>;
+	tx-disable-gpios = <&gpio1 6 GPIO_ACTIVE_HIGH>; /* GPIO 38 = gpio1[6]: gpon-tx-disable */
 };
 
 &pcie0 {
