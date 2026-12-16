@@ -169,7 +169,8 @@ def test_parity_mmio_offsets_against_blackbox():
     stock_dts = open(os.path.join(ROOT, 'docs', 'stock-gw040ns.dts'), encoding='utf-8').read()
     assert '0x1fb64000' in drv and ('1fb64000' in dts or '1fb64000' in stock_dts or '1fb64000' in combined_bb), 'xpon_base 0x1fb64000 mismatch'
     assert '0x1faf0000' in drv and ('1faf0000' in dts or '1faf0000' in stock_dts or '1faf0000' in combined_bb), 'phy_base 0x1faf0000 mismatch'
-    print(f'[PASS][Parity] MMIO bases (0x1fb64000/0x1faf0000) & {len(offsets)}/{len(offsets)} PHY offsets match blackbox')
+    assert 'GPON_MAC_GLOBAL_CFG_REG' in drv and '0x4004' in drv and '0x4004' in xpon_c.lower(), 'GPON_MAC_GLOBAL_CFG_REG (0x4004) mismatch'
+    print(f'[PASS][Parity] MMIO bases (0x1fb64000/0x1faf0000), GPON CSR 0x4004 & {len(offsets)}/{len(offsets)} PHY offsets match blackbox')
 
 
 def test_parity_driver_state_machine_and_errors():

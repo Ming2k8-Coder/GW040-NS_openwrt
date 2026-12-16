@@ -21,6 +21,7 @@
 #define PON_PHY_STATUS_REG	0x0298
 #define PON_PHY_ROGUE_CTRL	0x480c
 #define PON_PHY_ROGUE_LEN	0x4810
+#define GPON_MAC_GLOBAL_CFG_REG	0x4004
 
 struct ecnt_gpon_priv {
 	void __iomem *xpon_base;	/* 0x1fb64000 */
@@ -64,6 +65,9 @@ static long ecnt_pon_ioctl(struct file *file, unsigned int cmd, unsigned long ar
 		return copy_to_user((void __user *)arg, &val, sizeof(val)) ? -EFAULT : 0;
 
 	case ECNT_GPON_IOR_0x08_4:
+		val = g_priv->xpon_base ? readl(g_priv->xpon_base + GPON_MAC_GLOBAL_CFG_REG) : g_priv->gpon_state;
+		return copy_to_user((void __user *)arg, &val, sizeof(val)) ? -EFAULT : 0;
+
 	case ECNT_GPON_IOR_0x0A_4:
 	case ECNT_GPON_IOR_0x11_4:
 		val = g_priv->gpon_state;
@@ -116,6 +120,12 @@ static int ecnt_gpon_probe(struct platform_device *pdev)
 	priv->xpon_base = devm_platform_ioremap_resource(pdev, 0);
 	if (IS_ERR(priv->xpon_base))
 		return PTR_ERR(priv->xpon_base);
+
+	if (platform_get_resource(pdev, IORESOURCE_MEM, 1)) {
+		priv->phy_base = devm_platform_ioremap_resource(pdev, 1);
+		if (IS_ERR(priv->phy_base))
+			return PTR_ERR(priv->phy_base);
+	}
 
 	priv->tx_disable = devm_gpiod_get_optional(&pdev->dev, "tx-disable", GPIOD_OUT_HIGH);
 	if (IS_ERR(priv->tx_disable))
