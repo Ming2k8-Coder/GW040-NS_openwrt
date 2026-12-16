@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Apply VNPT iGate GW040-NS board overlay and seed config to an OpenWrt source tree.
+# Apply VNPT iGate GW040-NS board overlay, ecnt_ponctl package, and seed config to an OpenWrt source tree.
 # Usage: ./apply.sh /path/to/openwrt
 
 set -e
@@ -25,7 +25,9 @@ mkdir -p \
     "$TARGET_DIR/base-files/etc/board.d" \
     "$TARGET_DIR/base-files/etc/hotplug.d/firmware" \
     "$TARGET_DIR/base-files/etc/uci-defaults" \
-    "$TARGET_DIR/base-files/sbin"
+    "$TARGET_DIR/base-files/sbin" \
+    "$OPENWRT_DIR/package/utils/ecnt_ponctl/src" \
+    "$OPENWRT_DIR/package/utils/ecnt_ponctl/include"
 
 cp "$SCRIPT_DIR/openwrt-target/dts/en7523-vnpt-gw040ns.dts" "$TARGET_DIR/dts/"
 cp "$SCRIPT_DIR/openwrt-target/image/gw040ns.mk" "$TARGET_DIR/image/"
@@ -46,6 +48,10 @@ chmod +x \
     "$TARGET_DIR/base-files/etc/hotplug.d/firmware/11-mt76-caldata" \
     "$TARGET_DIR/base-files/etc/uci-defaults/99_gw040ns_defaults" \
     "$TARGET_DIR/base-files/sbin/gw040ns-wanport"
+
+cp "$SCRIPT_DIR/openwrt-target/package/ecnt_ponctl/Makefile" "$OPENWRT_DIR/package/utils/ecnt_ponctl/"
+cp "$SCRIPT_DIR/openwrt-target/src/ecnt_ponctl.c" "$OPENWRT_DIR/package/utils/ecnt_ponctl/src/"
+cp "$SCRIPT_DIR/openwrt-target/include/ecnt_pon_ioctl.h" "$OPENWRT_DIR/package/utils/ecnt_ponctl/include/"
 
 cp "$SCRIPT_DIR/seed/gw040ns.config" "$OPENWRT_DIR/.config"
 echo "[+] Done. Run 'make defconfig && make -j\$(nproc)' in $OPENWRT_DIR"

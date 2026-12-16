@@ -102,6 +102,10 @@
 	};
 };
 
+&pcie1 {
+	status = "okay";
+};
+
 &nand {
 	partitions {
 		compatible = "fixed-partitions";
