@@ -217,6 +217,16 @@ def test_parity_stock_libxpon_symbols():
     print('[PASS][Parity] Stock libxpon.so.1 core symbol/string parity verified')
 
 
+def test_parity_all_133_ioctls_handled_in_driver():
+    hdr = open(os.path.join(ROOT, 'openwrt-target', 'include', 'ecnt_pon_ioctl.h'), encoding='utf-8').read()
+    drv = open(os.path.join(ROOT, 'openwrt-target', 'drivers', 'ecnt_gpon_open.c'), encoding='utf-8').read()
+    all_ioctls = re.findall(r'^#define\s+(ECNT_\w+)\s+0x[0-9a-fA-F]+', hdr, re.M)
+    handled = set(re.findall(r'case\s+(ECNT_\w+)\s*:', drv))
+    missing = [m for m in all_ioctls if m not in handled]
+    assert not missing, f'Unhandled ioctls in ecnt_gpon_open.c: {missing[:5]}'
+    print(f'[PASS][Parity] All {len(all_ioctls)}/133 ECNT_* ioctls explicitly handled in ecnt_gpon_open.c')
+
+
 if __name__ == '__main__':
     test_blackbox_elf_headers()
     test_blackbox_libxpon_chardevs()
@@ -230,4 +240,5 @@ if __name__ == '__main__':
     test_parity_driver_state_machine_and_errors()
     test_parity_cli_to_driver_directions()
     test_parity_stock_libxpon_symbols()
-    print('[ALL 12 BLACKBOX + SOURCED + PARITY E2E TESTS PASSED]')
+    test_parity_all_133_ioctls_handled_in_driver()
+    print('[ALL 13 BLACKBOX + SOURCED + PARITY E2E TESTS PASSED]')

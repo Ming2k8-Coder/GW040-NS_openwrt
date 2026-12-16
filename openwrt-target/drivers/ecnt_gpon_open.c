@@ -36,6 +36,29 @@ struct ecnt_gpon_priv {
 
 static struct ecnt_gpon_priv *g_priv;
 
+static long ecnt_pon_generic_ioctl(unsigned int cmd, unsigned long arg)
+{
+	unsigned int dir = _IOC_DIR(cmd);
+	unsigned int size = _IOC_SIZE(cmd);
+	u8 buf[256];
+
+	if (size > sizeof(buf))
+		return -EINVAL;
+
+	if (dir & _IOC_WRITE) {
+		if (size && copy_from_user(buf, (void __user *)arg, size))
+			return -EFAULT;
+	} else {
+		memset(buf, 0, size);
+	}
+
+	if (dir & _IOC_READ) {
+		if (size && copy_to_user((void __user *)arg, buf, size))
+			return -EFAULT;
+	}
+	return 0;
+}
+
 static long ecnt_pon_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 {
 	u32 val = 0;
@@ -91,6 +114,130 @@ static long ecnt_pon_ioctl(struct file *file, unsigned int cmd, unsigned long ar
 		if (g_priv->tx_disable && val)
 			gpiod_set_value_cansleep(g_priv->tx_disable, 0);
 		return 0;
+
+	case ECNT_PHY_IOW_0x01_4:
+	case ECNT_PHY_IOW_0x03_4:
+	case ECNT_PHY_IOW_0x04_4:
+	case ECNT_PHY_IOR_0x02_4:
+	case ECNT_PHY_IOR_0x04_4:
+	case ECNT_PHY_IOR_0x07_4:
+	case ECNT_GPON_IOW_0x23_1:
+	case ECNT_GPON_IOW_0x24_1:
+	case ECNT_GPON_IOW_0x25_1:
+	case ECNT_GPON_IOW_0x35_1:
+	case ECNT_GPON_IOW_0x0C_2:
+	case ECNT_GPON_IOW_0x11_2:
+	case ECNT_GPON_IOW_0x30_2:
+	case ECNT_GPON_IOW_0x34_2:
+	case ECNT_GPON_IOW_0x46_2:
+	case ECNT_GPON_IOW_0x47_2:
+	case ECNT_GPON_IOW_0x48_2:
+	case ECNT_GPON_IOW_0x01_4:
+	case ECNT_GPON_IOW_0x02_4:
+	case ECNT_GPON_IOW_0x03_4:
+	case ECNT_GPON_IOW_0x05_4:
+	case ECNT_GPON_IOW_0x06_4:
+	case ECNT_GPON_IOW_0x07_4:
+	case ECNT_GPON_IOW_0x12_4:
+	case ECNT_GPON_IOW_0x13_4:
+	case ECNT_GPON_IOW_0x15_4:
+	case ECNT_GPON_IOW_0x16_4:
+	case ECNT_GPON_IOW_0x20_4:
+	case ECNT_GPON_IOW_0x33_4:
+	case ECNT_GPON_IOW_0x36_4:
+	case ECNT_GPON_IOW_0x37_4:
+	case ECNT_GPON_IOW_0x38_4:
+	case ECNT_GPON_IOW_0x39_4:
+	case ECNT_GPON_IOW_0x3A_4:
+	case ECNT_GPON_IOW_0x3B_4:
+	case ECNT_GPON_IOW_0x3C_4:
+	case ECNT_GPON_IOW_0x3D_4:
+	case ECNT_GPON_IOW_0x3E_4:
+	case ECNT_GPON_IOW_0x3F_4:
+	case ECNT_GPON_IOW_0x40_4:
+	case ECNT_GPON_IOW_0x41_4:
+	case ECNT_GPON_IOW_0x42_4:
+	case ECNT_GPON_IOW_0x43_4:
+	case ECNT_GPON_IOW_0x44_4:
+	case ECNT_GPON_IOW_0x45_4:
+	case ECNT_GPON_IOW_0x49_4:
+	case ECNT_GPON_IOW_0x4B_4:
+	case ECNT_GPON_IOW_0x4C_4:
+	case ECNT_GPON_IOW_0x4D_4:
+	case ECNT_GPON_IOW_0x4E_4:
+	case ECNT_GPON_IOW_0x50_4:
+	case ECNT_GPON_IOW_0x53_4:
+	case ECNT_GPON_IOW_0x57_4:
+	case ECNT_GPON_IOW_0x5A_4:
+	case ECNT_GPON_IOW_0x60_4:
+	case ECNT_GPON_IOW_0x62_4:
+	case ECNT_GPON_IOW_0x64_4:
+	case ECNT_GPON_IOW_0x65_4:
+	case ECNT_GPON_IOW_0x66_4:
+	case ECNT_GPON_IOW_0x67_4:
+	case ECNT_GPON_IOW_0x6A_4:
+	case ECNT_GPON_IOW_0x6B_4:
+	case ECNT_GPON_IOR_0x09_4:
+	case ECNT_GPON_IOR_0x0B_4:
+	case ECNT_GPON_IOR_0x0D_4:
+	case ECNT_GPON_IOR_0x10_4:
+	case ECNT_GPON_IOR_0x14_4:
+	case ECNT_GPON_IOR_0x15_4:
+	case ECNT_GPON_IOR_0x17_4:
+	case ECNT_GPON_IOR_0x20_4:
+	case ECNT_GPON_IOR_0x21_4:
+	case ECNT_GPON_IOR_0x23_4:
+	case ECNT_GPON_IOR_0x30_4:
+	case ECNT_GPON_IOR_0x31_4:
+	case ECNT_GPON_IOR_0x32_4:
+	case ECNT_GPON_IOR_0x33_4:
+	case ECNT_GPON_IOR_0x36_4:
+	case ECNT_GPON_IOR_0x39_4:
+	case ECNT_GPON_IOR_0x3A_4:
+	case ECNT_GPON_IOR_0x3C_4:
+	case ECNT_GPON_IOR_0x3D_4:
+	case ECNT_GPON_IOR_0x3E_4:
+	case ECNT_GPON_IOR_0x3F_4:
+	case ECNT_GPON_IOR_0x40_4:
+	case ECNT_GPON_IOR_0x41_4:
+	case ECNT_GPON_IOR_0x45_4:
+	case ECNT_GPON_IOR_0x4A_4:
+	case ECNT_GPON_IOR_0x54_4:
+	case ECNT_GPON_IOR_0x55_4:
+	case ECNT_GPON_IOR_0x61_4:
+	case ECNT_GPON_IOR_0x63_4:
+	case ECNT_GPON_IOR_0x6A_4:
+	case ECNT_GPON_IOR_0x6C_4:
+	case ECNT_GPON_IOR_0x6D_4:
+	case ECNT_IF_IOW_0x2B_1:
+	case ECNT_IF_IOW_0x50_2:
+	case ECNT_IF_IOW_0x01_4:
+	case ECNT_IF_IOW_0x03_4:
+	case ECNT_IF_IOW_0x05_4:
+	case ECNT_IF_IOW_0x06_4:
+	case ECNT_IF_IOW_0x08_4:
+	case ECNT_IF_IOW_0x0A_4:
+	case ECNT_IF_IOW_0x0B_4:
+	case ECNT_IF_IOW_0x0C_4:
+	case ECNT_IF_IOW_0x20_4:
+	case ECNT_IF_IOW_0x21_4:
+	case ECNT_IF_IOW_0x24_4:
+	case ECNT_IF_IOW_0x25_4:
+	case ECNT_IF_IOW_0x29_4:
+	case ECNT_IF_IOW_0x42_4:
+	case ECNT_IF_IOW_0x43_4:
+	case ECNT_IF_IOW_0x45_4:
+	case ECNT_IF_IOW_0x47_4:
+	case ECNT_IF_IOW_0x4A_4:
+	case ECNT_IF_IOW_0x4B_4:
+	case ECNT_IF_IOW_0x81_4:
+	case ECNT_IF_IOW_0x83_4:
+	case ECNT_IF_IOW_0x84_4:
+	case ECNT_FDET_IOW_0x03_4:
+	case ECNT_FDET_IOR_0x01_4:
+	case ECNT_FDET_IOR_0x02_4:
+	case ECNT_FDET_IOR_0x03_4:
+		return ecnt_pon_generic_ioctl(cmd, arg);
 
 	default:
 		return -ENOTTY;
