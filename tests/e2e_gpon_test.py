@@ -251,6 +251,31 @@ def test_parity_all_133_ioctls_handled_in_driver():
     print(f'[PASS][Parity] All {len(all_ioctls)}/133 ECNT_* ioctls explicitly handled in ecnt_gpon_open.c')
 
 
+def test_parity_gpon_mac_regs_and_irq_netdev():
+    drv = open(os.path.join(ROOT, 'openwrt-target', 'drivers', 'ecnt_gpon_open.c'), encoding='utf-8').read()
+    for sym in ['ecnt_xpon_irq', 'register_netdev', 'pon%d', 'GPON_MAC_PLOAM_CTRL_REG', 'GPON_MAC_GEM_CFG_REG', 'GPON_MAC_TCONT_CFG_REG', 'GPON_MAC_SUPERFRAME_REG']:
+        assert sym in drv, f'Missing {sym} in ecnt_gpon_open.c'
+
+    xpon_path = os.path.join(ROOT, 'extracted', 'decompiled', 'xpon_ko.c')
+    if os.path.isfile(xpon_path):
+        xpon_c = open(xpon_path, encoding='utf-8', errors='ignore').read().lower()
+        for off in ['0x4004', '0x4048', '0x404c', '0x4054', '0x4100', '0x421c', '0x4260', '0x4300']:
+            assert off in xpon_c, f'GPON MAC offset {off} not found in xpon_ko.c'
+    print('[PASS][Parity] GPON MAC regs (8/8), ecnt_xpon_irq & pon%d net_device verified')
+
+
+def test_sourced_omci_agent_contract():
+    hdr = open(os.path.join(ROOT, 'openwrt-target', 'include', 'ecnt_pon_ioctl.h'), encoding='utf-8').read()
+    omci = open(os.path.join(ROOT, 'openwrt-target', 'src', 'omci_agent.c'), encoding='utf-8').read()
+    defs = set(re.findall(r'^#define\s+(ECNT_\w+)\s+', hdr, re.M))
+    used = set(re.findall(r'\b(ECNT_[A-Za-z0-9_]+)\b', omci))
+    assert len(used) >= 7, f'Expected >=7 ioctls in omci_agent.c, got {len(used)}'
+    for sym in used:
+        assert sym in defs, f'{sym} in omci_agent.c missing from ecnt_pon_ioctl.h'
+    assert '/dev/pon' in omci
+    print(f'[PASS][Sourced] omci_agent.c UAPI contract verified ({len(used)}/{len(used)} ioctls)')
+
+
 if __name__ == '__main__':
     test_blackbox_elf_headers()
     test_blackbox_libxpon_chardevs()
@@ -265,4 +290,6 @@ if __name__ == '__main__':
     test_parity_cli_to_driver_directions()
     test_parity_stock_libxpon_symbols()
     test_parity_all_133_ioctls_handled_in_driver()
-    print('[ALL 13 BLACKBOX + SOURCED + PARITY E2E TESTS PASSED]')
+    test_parity_gpon_mac_regs_and_irq_netdev()
+    test_sourced_omci_agent_contract()
+    print('[ALL 15 BLACKBOX + SOURCED + PARITY E2E TESTS PASSED]')

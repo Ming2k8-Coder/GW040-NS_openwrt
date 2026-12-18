@@ -12,6 +12,9 @@
 #include <linux/uaccess.h>
 #include <linux/gpio/consumer.h>
 #include <linux/mutex.h>
+#include <linux/interrupt.h>
+#include <linux/netdevice.h>
+#include <linux/etherdevice.h>
 
 #include "../include/ecnt_pon_ioctl.h"
 
@@ -23,11 +26,20 @@
 #define PON_PHY_ROGUE_CTRL	0x480c
 #define PON_PHY_ROGUE_LEN	0x4810
 #define GPON_MAC_GLOBAL_CFG_REG	0x4004
+#define GPON_MAC_PLOAM_CTRL_REG	0x4048
+#define GPON_MAC_RESET_REG	0x404c
+#define GPON_MAC_PLOAM_INT_REG	0x4054
+#define GPON_MAC_TX_EN_REG	0x4100
+#define GPON_MAC_GEM_CFG_REG	0x421c
+#define GPON_MAC_TCONT_CFG_REG	0x4260
+#define GPON_MAC_SUPERFRAME_REG	0x4300
 
 struct ecnt_gpon_priv {
 	void __iomem *xpon_base;	/* 0x1fb64000 */
 	void __iomem *phy_base;		/* 0x1faf0000 */
 	struct gpio_desc *tx_disable;
+	struct net_device *ndev;
+	int irq;
 	struct mutex lock;
 	u32 gpon_state;			/* O1..O7 */
 	u32 response_time;
@@ -75,11 +87,11 @@ static long ecnt_pon_ioctl_locked(struct file *file, unsigned int cmd, unsigned 
 		return copy_to_user((void __user *)arg, &val, sizeof(val)) ? -EFAULT : 0;
 
 	case ECNT_GPON_IOR_0x35_4:
-		val = g_priv->superframe_cnt;
+		val = g_priv->xpon_base ? readl(g_priv->xpon_base + GPON_MAC_SUPERFRAME_REG) : g_priv->superframe_cnt;
 		return copy_to_user((void __user *)arg, &val, sizeof(val)) ? -EFAULT : 0;
 
 	case ECNT_GPON_IOR_0x49_4:
-		val = g_priv->o3o4_ploam_ctrl;
+		val = g_priv->xpon_base ? readl(g_priv->xpon_base + GPON_MAC_PLOAM_CTRL_REG) : g_priv->o3o4_ploam_ctrl;
 		return copy_to_user((void __user *)arg, &val, sizeof(val)) ? -EFAULT : 0;
 
 	case ECNT_GPON_IOR_0x3B_4:
@@ -91,14 +103,19 @@ static long ecnt_pon_ioctl_locked(struct file *file, unsigned int cmd, unsigned 
 		return copy_to_user((void __user *)arg, &val, sizeof(val)) ? -EFAULT : 0;
 
 	case ECNT_GPON_IOR_0x0A_4:
+		val = g_priv->xpon_base ? readl(g_priv->xpon_base + GPON_MAC_GEM_CFG_REG) : g_priv->gpon_state;
+		return copy_to_user((void __user *)arg, &val, sizeof(val)) ? -EFAULT : 0;
+
 	case ECNT_GPON_IOR_0x11_4:
-		val = g_priv->gpon_state;
+		val = g_priv->xpon_base ? readl(g_priv->xpon_base + GPON_MAC_TCONT_CFG_REG) : g_priv->gpon_state;
 		return copy_to_user((void __user *)arg, &val, sizeof(val)) ? -EFAULT : 0;
 
 	case ECNT_GPON_IOW_0x04_4:
 		if (copy_from_user(&val, (void __user *)arg, sizeof(val)))
 			return -EFAULT;
 		g_priv->gpon_state = val;
+		if (g_priv->xpon_base)
+			writel(val >= 5 ? 1 : 0, g_priv->xpon_base + GPON_MAC_TX_EN_REG);
 		return 0;
 
 	case ECNT_GPON_IOW_0x52_4:
@@ -267,6 +284,33 @@ static struct miscdevice ecnt_pon_misc = {
 	.fops	= &ecnt_pon_fops,
 };
 
+static irqreturn_t ecnt_xpon_irq(int irq, void *dev_id)
+{
+	struct ecnt_gpon_priv *priv = dev_id;
+	u32 status;
+
+	if (!priv || !priv->xpon_base)
+		return IRQ_NONE;
+
+	status = readl(priv->xpon_base + GPON_MAC_PLOAM_INT_REG);
+	if (!status)
+		return IRQ_NONE;
+
+	writel(status, priv->xpon_base + GPON_MAC_PLOAM_INT_REG);
+	return IRQ_HANDLED;
+}
+
+static netdev_tx_t ecnt_pon_xmit(struct sk_buff *skb, struct net_device *ndev)
+{
+	dev_kfree_skb(skb);
+	ndev->stats.tx_dropped++;
+	return NETDEV_TX_OK;
+}
+
+static const struct net_device_ops ecnt_pon_netdev_ops = {
+	.ndo_start_xmit = ecnt_pon_xmit,
+};
+
 static int ecnt_gpon_probe(struct platform_device *pdev)
 {
 	struct ecnt_gpon_priv *priv;
@@ -292,12 +336,36 @@ static int ecnt_gpon_probe(struct platform_device *pdev)
 	if (IS_ERR(priv->tx_disable))
 		return PTR_ERR(priv->tx_disable);
 
+	priv->irq = platform_get_irq_optional(pdev, 0);
+	if (priv->irq > 0) {
+		ret = devm_request_irq(&pdev->dev, priv->irq, ecnt_xpon_irq,
+				       0, DRV_NAME, priv);
+		if (ret)
+			return ret;
+	}
+
+	priv->ndev = alloc_etherdev(0);
+	if (priv->ndev) {
+		strscpy(priv->ndev->name, "pon%d", IFNAMSIZ);
+		priv->ndev->netdev_ops = &ecnt_pon_netdev_ops;
+		SET_NETDEV_DEV(priv->ndev, &pdev->dev);
+		if (register_netdev(priv->ndev)) {
+			free_netdev(priv->ndev);
+			priv->ndev = NULL;
+		}
+	}
+
 	g_priv = priv;
 	platform_set_drvdata(pdev, priv);
 
 	ret = misc_register(&ecnt_pon_misc);
-	if (ret)
+	if (ret) {
+		if (priv->ndev) {
+			unregister_netdev(priv->ndev);
+			free_netdev(priv->ndev);
+		}
 		return ret;
+	}
 
 	dev_info(&pdev->dev, "EcoNet EN7523 open-source GPON /dev/pon registered\n");
 	return 0;
@@ -305,7 +373,13 @@ static int ecnt_gpon_probe(struct platform_device *pdev)
 
 static void ecnt_gpon_remove(struct platform_device *pdev)
 {
+	struct ecnt_gpon_priv *priv = platform_get_drvdata(pdev);
+
 	misc_deregister(&ecnt_pon_misc);
+	if (priv && priv->ndev) {
+		unregister_netdev(priv->ndev);
+		free_netdev(priv->ndev);
+	}
 	g_priv = NULL;
 }
 
