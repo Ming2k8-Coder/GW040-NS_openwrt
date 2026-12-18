@@ -30,11 +30,14 @@ endef
 define Build/Compile
 	$(TARGET_CC) $(TARGET_CFLAGS) -Wall -Wextra -I$(PKG_BUILD_DIR)/include \
 		-o $(PKG_BUILD_DIR)/ecnt_ponctl $(PKG_BUILD_DIR)/src/ecnt_ponctl.c
+	$(TARGET_CC) $(TARGET_CFLAGS) -Wall -Wextra -I$(PKG_BUILD_DIR)/include \
+		-o $(PKG_BUILD_DIR)/omci-agent $(PKG_BUILD_DIR)/src/omci_agent.c
 endef
 
 define Package/ecnt_ponctl/install
 	$(INSTALL_DIR) $(1)/usr/sbin
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/ecnt_ponctl $(1)/usr/sbin/ecnt_ponctl
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/omci-agent $(1)/usr/sbin/omci-agent
 endef
 
 $(eval $(call BuildPackage,ecnt_ponctl))

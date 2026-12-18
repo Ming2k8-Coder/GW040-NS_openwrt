@@ -24,6 +24,7 @@ mkdir -p \
     "$TARGET_DIR/image" \
     "$TARGET_DIR/base-files/etc/board.d" \
     "$TARGET_DIR/base-files/etc/hotplug.d/firmware" \
+    "$TARGET_DIR/base-files/etc/init.d" \
     "$TARGET_DIR/base-files/etc/uci-defaults" \
     "$TARGET_DIR/base-files/sbin" \
     "$TARGET_DIR/files/drivers/net/ecnt_gpon_open" \
@@ -42,17 +43,20 @@ fi
 
 cp "$SCRIPT_DIR/openwrt-target/base-files/etc/board.d/02_network" "$TARGET_DIR/base-files/etc/board.d/"
 cp "$SCRIPT_DIR/openwrt-target/base-files/etc/hotplug.d/firmware/11-mt76-caldata" "$TARGET_DIR/base-files/etc/hotplug.d/firmware/"
+cp "$SCRIPT_DIR/openwrt-target/base-files/etc/init.d/omci-agent" "$TARGET_DIR/base-files/etc/init.d/"
 cp "$SCRIPT_DIR/openwrt-target/base-files/etc/uci-defaults/99_gw040ns_defaults" "$TARGET_DIR/base-files/etc/uci-defaults/"
 cp "$SCRIPT_DIR/openwrt-target/base-files/sbin/gw040ns-wanport" "$TARGET_DIR/base-files/sbin/"
 
 chmod +x \
     "$TARGET_DIR/base-files/etc/board.d/02_network" \
     "$TARGET_DIR/base-files/etc/hotplug.d/firmware/11-mt76-caldata" \
+    "$TARGET_DIR/base-files/etc/init.d/omci-agent" \
     "$TARGET_DIR/base-files/etc/uci-defaults/99_gw040ns_defaults" \
     "$TARGET_DIR/base-files/sbin/gw040ns-wanport"
 
 cp "$SCRIPT_DIR/openwrt-target/package/ecnt_ponctl/Makefile" "$OPENWRT_DIR/package/utils/ecnt_ponctl/"
 cp "$SCRIPT_DIR/openwrt-target/src/ecnt_ponctl.c" "$OPENWRT_DIR/package/utils/ecnt_ponctl/src/"
+cp "$SCRIPT_DIR/openwrt-target/src/omci_agent.c" "$OPENWRT_DIR/package/utils/ecnt_ponctl/src/"
 cp "$SCRIPT_DIR/openwrt-target/include/ecnt_pon_ioctl.h" "$OPENWRT_DIR/package/utils/ecnt_ponctl/include/"
 
 cp "$SCRIPT_DIR/openwrt-target/drivers/ecnt_gpon_open.c" "$TARGET_DIR/files/drivers/net/ecnt_gpon_open/"

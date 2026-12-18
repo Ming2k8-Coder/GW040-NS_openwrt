@@ -107,6 +107,7 @@ def test_sourced_shell_scripts():
         ('apply.sh',),
         ('openwrt-target', 'base-files', 'etc', 'board.d', '02_network'),
         ('openwrt-target', 'base-files', 'etc', 'hotplug.d', 'firmware', '11-mt76-caldata'),
+        ('openwrt-target', 'base-files', 'etc', 'init.d', 'omci-agent'),
         ('openwrt-target', 'base-files', 'etc', 'uci-defaults', '99_gw040ns_defaults'),
         ('openwrt-target', 'base-files', 'sbin', 'gw040ns-wanport'),
     ]
@@ -273,7 +274,10 @@ def test_sourced_omci_agent_contract():
     for sym in used:
         assert sym in defs, f'{sym} in omci_agent.c missing from ecnt_pon_ioctl.h'
     assert '/dev/pon' in omci
-    print(f'[PASS][Sourced] omci_agent.c UAPI contract verified ({len(used)}/{len(used)} ioctls)')
+    src_mk = open(os.path.join(ROOT, 'openwrt-target', 'src', 'Makefile'), encoding='utf-8').read()
+    pkg_mk = open(os.path.join(ROOT, 'openwrt-target', 'package', 'ecnt_ponctl', 'Makefile'), encoding='utf-8').read()
+    assert 'omci-agent' in src_mk and 'omci-agent' in pkg_mk, 'omci-agent missing from Makefiles'
+    print(f'[PASS][Sourced] omci_agent.c UAPI contract & packaging verified ({len(used)}/{len(used)} ioctls)')
 
 
 if __name__ == '__main__':

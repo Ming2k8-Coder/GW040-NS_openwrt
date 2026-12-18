@@ -42,6 +42,9 @@ jobs:
         with:
           path: gw040ns
 
+      - name: Run GPON E2E & ABI parity tests
+        run: python3 gw040ns/tests/e2e_gpon_test.py
+
       - name: Install build dependencies
         run: |
           sudo apt-get update
