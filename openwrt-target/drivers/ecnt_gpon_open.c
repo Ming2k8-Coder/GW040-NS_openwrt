@@ -23,13 +23,18 @@
 /* Verified MMIO offsets from phy_ko.c & xpon_ko.c */
 #define PON_PHY_CTRL_REG	0x0234
 #define PON_PHY_STATUS_REG	0x0298
+#define PON_PHY_TX_CTRL_REG	0x4804
 #define PON_PHY_ROGUE_CTRL	0x480c
 #define PON_PHY_ROGUE_LEN	0x4810
 #define GPON_MAC_GLOBAL_CFG_REG	0x4004
+#define GPON_MAC_GEM_CMD_REG	0x4040
+#define GPON_MAC_GEM_STS_REG	0x4044
 #define GPON_MAC_PLOAM_CTRL_REG	0x4048
 #define GPON_MAC_RESET_REG	0x404c
 #define GPON_MAC_PLOAM_INT_REG	0x4054
+#define GPON_MAC_RESP_TIME_REG	0x40ac
 #define GPON_MAC_TX_EN_REG	0x4100
+#define GPON_MAC_INT_DELAY_REG	0x4208
 #define GPON_MAC_GEM_CFG_REG	0x421c
 #define GPON_MAC_TCONT_CFG_REG	0x4260
 #define GPON_MAC_SUPERFRAME_REG	0x4300
@@ -49,6 +54,27 @@ struct ecnt_gpon_priv {
 };
 
 static struct ecnt_gpon_priv *g_priv;
+
+static int ecnt_gpon_set_gem_info(struct ecnt_gpon_priv *priv, u16 gem_id,
+				  bool valid, bool enc)
+{
+	u32 cmd;
+	int timeout = 3000;
+
+	if (gem_id & 0xf000)
+		return -EINVAL;
+	if (!priv->xpon_base)
+		return 0;
+
+	cmd = BIT(31) | ((u32)enc << 17) | ((u32)valid << 16) | (gem_id & 0x0fff);
+	writel(cmd, priv->xpon_base + GPON_MAC_GEM_CMD_REG);
+	while (timeout-- > 0) {
+		if ((s32)readl(priv->xpon_base + GPON_MAC_GEM_STS_REG) < 0)
+			return 0;
+		cpu_relax();
+	}
+	return -ETIMEDOUT;
+}
 
 static long ecnt_pon_generic_ioctl(unsigned int cmd, unsigned long arg)
 {
@@ -82,9 +108,58 @@ static long ecnt_pon_ioctl_locked(struct file *file, unsigned int cmd, unsigned 
 		val = g_priv->phy_base ? readl(g_priv->phy_base + PON_PHY_STATUS_REG) : 0;
 		return copy_to_user((void __user *)arg, &val, sizeof(val)) ? -EFAULT : 0;
 
-	case ECNT_GPON_IOR_0x34_4:
-		val = g_priv->response_time;
+	case ECNT_PHY_IOR_0x02_4:
+		val = g_priv->phy_base ? readl(g_priv->phy_base + PON_PHY_TX_CTRL_REG) : 0;
 		return copy_to_user((void __user *)arg, &val, sizeof(val)) ? -EFAULT : 0;
+
+	case ECNT_PHY_IOW_0x01_4:
+		if (copy_from_user(&val, (void __user *)arg, sizeof(val)))
+			return -EFAULT;
+		if (g_priv->phy_base)
+			writel(val, g_priv->phy_base + PON_PHY_CTRL_REG);
+		return 0;
+
+	case ECNT_GPON_IOR_0x34_4:
+		val = g_priv->xpon_base ? (readl(g_priv->xpon_base + GPON_MAC_RESP_TIME_REG) & 0xffff) : g_priv->response_time;
+		return copy_to_user((void __user *)arg, &val, sizeof(val)) ? -EFAULT : 0;
+
+	case ECNT_GPON_IOW_0x34_2: {
+		u16 rt = 0;
+
+		if (copy_from_user(&rt, (void __user *)arg, sizeof(rt)))
+			return -EFAULT;
+		g_priv->response_time = rt;
+		if (g_priv->xpon_base) {
+			u32 cur = readl(g_priv->xpon_base + GPON_MAC_RESP_TIME_REG);
+
+			writel((cur & 0xffff0000) | rt, g_priv->xpon_base + GPON_MAC_RESP_TIME_REG);
+		}
+		return 0;
+	}
+
+	case ECNT_GPON_IOW_0x35_1: {
+		u8 fine = 0;
+
+		if (copy_from_user(&fine, (void __user *)arg, sizeof(fine)))
+			return -EFAULT;
+		if (g_priv->xpon_base) {
+			u32 cur = readl(g_priv->xpon_base + GPON_MAC_INT_DELAY_REG);
+
+			writel((cur & 0xffff00ff) | ((u32)fine << 8), g_priv->xpon_base + GPON_MAC_INT_DELAY_REG);
+		}
+		return 0;
+	}
+
+	case ECNT_GPON_IOW_0x3B_4:
+		if (copy_from_user(&val, (void __user *)arg, sizeof(val)))
+			return -EFAULT;
+		g_priv->dying_gasp_num = val;
+		return 0;
+
+	case ECNT_GPON_IOW_0x12_4:
+		if (copy_from_user(&val, (void __user *)arg, sizeof(val)))
+			return -EFAULT;
+		return ecnt_gpon_set_gem_info(g_priv, val & 0x0fff, !!(val & BIT(16)), !!(val & BIT(17)));
 
 	case ECNT_GPON_IOR_0x35_4:
 		val = g_priv->xpon_base ? readl(g_priv->xpon_base + GPON_MAC_SUPERFRAME_REG) : g_priv->superframe_cnt;
@@ -131,10 +206,8 @@ static long ecnt_pon_ioctl_locked(struct file *file, unsigned int cmd, unsigned 
 			gpiod_set_value_cansleep(g_priv->tx_disable, 0);
 		return 0;
 
-	case ECNT_PHY_IOW_0x01_4:
 	case ECNT_PHY_IOW_0x03_4:
 	case ECNT_PHY_IOW_0x04_4:
-	case ECNT_PHY_IOR_0x02_4:
 	case ECNT_PHY_IOR_0x04_4:
 	case ECNT_PHY_IOR_0x07_4:
 	case ECNT_GPON_IOW_0x23_1:
@@ -154,7 +227,6 @@ static long ecnt_pon_ioctl_locked(struct file *file, unsigned int cmd, unsigned 
 	case ECNT_GPON_IOW_0x05_4:
 	case ECNT_GPON_IOW_0x06_4:
 	case ECNT_GPON_IOW_0x07_4:
-	case ECNT_GPON_IOW_0x12_4:
 	case ECNT_GPON_IOW_0x13_4:
 	case ECNT_GPON_IOW_0x15_4:
 	case ECNT_GPON_IOW_0x16_4:
@@ -165,7 +237,6 @@ static long ecnt_pon_ioctl_locked(struct file *file, unsigned int cmd, unsigned 
 	case ECNT_GPON_IOW_0x38_4:
 	case ECNT_GPON_IOW_0x39_4:
 	case ECNT_GPON_IOW_0x3A_4:
-	case ECNT_GPON_IOW_0x3B_4:
 	case ECNT_GPON_IOW_0x3C_4:
 	case ECNT_GPON_IOW_0x3D_4:
 	case ECNT_GPON_IOW_0x3E_4:

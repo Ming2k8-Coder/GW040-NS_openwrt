@@ -259,9 +259,9 @@ def test_parity_gpon_mac_regs_and_irq_netdev():
     xpon_path = os.path.join(ROOT, 'extracted', 'decompiled', 'xpon_ko.c')
     if os.path.isfile(xpon_path):
         xpon_c = open(xpon_path, encoding='utf-8', errors='ignore').read().lower()
-        for off in ['0x4004', '0x4048', '0x404c', '0x4054', '0x4100', '0x421c', '0x4260', '0x4300']:
+        for off in ['0x4004', '0x4040', '0x4044', '0x4048', '0x404c', '0x4054', '0x40ac', '0x4100', '0x4208', '0x421c', '0x4260', '0x4300']:
             assert off in xpon_c, f'GPON MAC offset {off} not found in xpon_ko.c'
-    print('[PASS][Parity] GPON MAC regs (8/8), ecnt_xpon_irq & pon%d net_device verified')
+    print('[PASS][Parity] GPON MAC regs (12/12), ecnt_xpon_irq & pon%d net_device verified')
 
 
 def test_sourced_omci_agent_contract():
