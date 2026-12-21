@@ -1,4 +1,8 @@
-# VNPT iGate GW040-NS — OpenWrt Port
+# VNPT iGate GW040-NS — OpenWrt Port (Archived / RE Reference)
+
+> **Archived / Redirect:** For a production-ready OpenWrt build with working **GPON O5, OMCI, PPPoE IPv4/IPv6, and prebuilt releases**, use **[gianguyen14/gw040ns-openwrt](https://github.com/gianguyen14/gw040ns-openwrt)**.
+>
+> This repository is kept as a reverse-engineering reference for the stock VNPT GW040-NS firmware (`/dev/pon` 133-ioctl ABI, MMIO register map, and E2E parity tests).
 
 [![CI](https://github.com/Ming2k8-Coder/GW040-NS_openwrt/actions/workflows/ci.yml/badge.svg)](https://github.com/Ming2k8-Coder/GW040-NS_openwrt/actions/workflows/ci.yml)
 [![Security Scan](https://github.com/Ming2k8-Coder/GW040-NS_openwrt/actions/workflows/security.yml/badge.svg)](https://github.com/Ming2k8-Coder/GW040-NS_openwrt/actions/workflows/security.yml)
